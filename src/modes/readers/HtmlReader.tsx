@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import DOMPurify from "dompurify";
-import { ReaderShell, type ReaderTheme, type SplitMode } from "./ReaderShell";
+import { ReaderShell, type ReaderPalette, type ReaderTheme, type SplitMode } from "./ReaderShell";
 
 type Props = {
   html: string;
@@ -14,6 +14,8 @@ type Props = {
   onFontDec: () => void;
   theme: ReaderTheme;
   onThemeToggle: () => void;
+  palette: ReaderPalette;
+  onPaletteToggle: () => void;
   readingSeconds: number;
   readerStatus?: string;
 };
@@ -30,6 +32,8 @@ export function HtmlReader({
   onFontDec,
   theme,
   onThemeToggle,
+  palette,
+  onPaletteToggle,
   readingSeconds,
   readerStatus,
 }: Props) {
@@ -54,8 +58,6 @@ export function HtmlReader({
     el.scrollBy({ top: el.clientHeight * 0.9 * dir, behavior: "smooth" });
   };
 
-  const themeClass = theme === "dark" ? "reader-dark" : "";
-
   return (
     <ReaderShell
       title={fileName}
@@ -71,12 +73,14 @@ export function HtmlReader({
       onFontDec={onFontDec}
       theme={theme}
       onThemeToggle={onThemeToggle}
+      palette={palette}
+      onPaletteToggle={onPaletteToggle}
       readingSeconds={readingSeconds}
       status={readerStatus}
     >
       <div
         ref={scrollRef}
-        className={`absolute inset-0 px-8 py-8 overflow-y-auto ${themeClass}`}
+        className="absolute inset-0 px-8 py-8 overflow-y-auto"
         style={{ fontSize: `${fontScale}rem` }}
       >
         <div

@@ -69,6 +69,45 @@ review before expanding the feature set again.
       preserved). Feeding via the Habits Pet Food sub-tab settles pending
       decay first, then adds the food's hunger value.
 
+- [x] Theming Phase 0 — semantic design-token layer. `styles.css` now maps
+      Tailwind utilities (`bg-surface`, `text-ink`, `text-ink-soft`,
+      `border-line`, `bg-accent`) onto runtime CSS vars (`--surface/--ink/
+      --line/--accent/…`). Two orthogonal axes: **mode** (light/`.dark`) ×
+      **palette** (`mono` = B/W identity, `sepia` = warm eye-care). The Reader
+      is the pilot: `ReaderShell` root carries `reader-surface` + mode + palette
+      classes, chrome uses the tokens, `.md-body` reads `var(--surface)`/
+      `var(--ink)` with light fallbacks (this also removed the old
+      `.reader-dark .md-body` shadowing hack). New Eye toggle in the reader
+      toolbar switches mono↔sepia; persisted at `triptych.reader.palette`.
+      Works across Text/HTML/PDF chrome and EPUB (iframe mirrors the palette
+      hex in `themeRules`). Decision: eye-care is a **manual** palette; the
+      lock-in White Room stays clinical B/W (not auto-sepia).
+
+## Theming roadmap (Phase 1+)
+
+Design principle (borrowed from Chrome/VS Code/CSS-tokens): the app defines a
+fixed set of semantic slots; a theme is just a data block that fills them, with
+B/W as the default. Color stays a *reward* — only `--accent` (and reward/season
+themes) may be chromatic; base palettes are tonal.
+
+- [ ] Phase 1 — migrate app chrome to tokens. Convert the ~991 literal
+      `bg-white dark:bg-black` / `text-black dark:text-white` /
+      `border-black dark:border-white` usages across ~28 files to
+      `bg-surface` / `text-ink` / `border-line`. Fold the global `.dark`
+      class into being the `mono-dark` token block. Do it file-by-file with a
+      visual pass; it's mechanical but broad.
+- [ ] Phase 2a — theme picker UI (Chrome-like swatch grid) + persisted global
+      theme selection, once chrome is token-driven.
+- [ ] Phase 2b — ornament/effect layer. A `registerOrnament(id, Component)`
+      registry (same pattern as pets/furniture) + a fixed, pointer-events-none
+      overlay that renders `currentTheme.ornament`. Must honor
+      `prefers-reduced-motion` + a user motion toggle, and pause when hidden.
+- [ ] Phase 2c — Christmas theme (easter egg): red/green `--accent`, warm/dark
+      surface, `ornament: "snow"` (deferred — far from December). Seasonal
+      themes are **opt-in only**: a `季节主题` setting defaulting to
+      "suggest once" (never force); users can pin a theme to block seasonal
+      overrides.
+
 ## Next Milestone - Stabilize & Publish
 
 - [ ] Run `npm run tauri dev` and smoke-test Reader:

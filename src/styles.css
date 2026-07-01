@@ -9,6 +9,45 @@
   --font-sans: "Inter", "Helvetica Neue", Arial, sans-serif;
   --font-serif: "Iowan Old Style", "Palatino Linotype", "Georgia", "Garamond", serif;
   --font-mono: "JetBrains Mono", "SFMono-Regular", "Menlo", "Courier New", monospace;
+
+  /* Semantic color tokens (Phase 0 theming). These map Tailwind utilities
+     (bg-surface, text-ink, text-ink-soft, border-line, bg-accent, …) onto
+     runtime CSS variables that each theme redefines. A theme is just a block
+     that overrides --surface/--ink/--line/etc. — no component edits needed.
+     Today only the Reader consumes these; chrome migration is Phase 1. */
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-ink-dim: var(--ink-dim);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+}
+
+/* Default palette (mono light) + global dark (mono dark). Chrome still uses
+   literal bg-white/dark:bg-black today; these are the migration target. Axis
+   1 = mode (light/.dark), Axis 2 = palette (see .reader-surface below). */
+:root {
+  --surface: #ffffff;
+  --surface-2: #f0f0f0;
+  --ink: #000000;
+  --line: #000000;
+  --line-2: #d4d4d4;
+  --accent: #000000;
+  --accent-ink: #ffffff;
+  --ink-soft: color-mix(in srgb, var(--ink) 62%, var(--surface));
+  --ink-dim: color-mix(in srgb, var(--ink) 76%, var(--surface));
+}
+.dark {
+  --surface: #000000;
+  --surface-2: #1f1f1f;
+  --ink: #ffffff;
+  --line: #ffffff;
+  --line-2: #3a3a3a;
+  --accent: #ffffff;
+  --accent-ink: #000000;
 }
 
 html,
@@ -383,10 +422,14 @@ body:has(.dark) {
    Sub-element sizes use `em` so the entire .md-body scales together when
    its container changes font-size (used by the reader font-size buttons). */
 .md-body {
-  --reader-bg: #fff;
-  --reader-fg: #000;
-  --reader-code-bg: #f0f0f0;
-  --reader-code-border: #d4d4d4;
+  /* Read the reader-surface palette tokens with light fallbacks. Because these
+     reference the ancestor .reader-surface vars (instead of hardcoding #fff),
+     they no longer shadow the active palette for the .md-body subtree — one
+     token source drives read mode, the live editor, marks, and code. */
+  --reader-bg: var(--surface, #fff);
+  --reader-fg: var(--ink, #000);
+  --reader-code-bg: var(--surface-2, #f0f0f0);
+  --reader-code-border: var(--line-2, #d4d4d4);
   font-family: var(--font-serif);
   font-size: 1.0625em;
   line-height: 1.7;
@@ -539,24 +582,54 @@ body:has(.dark) {
   background: currentColor;
 }
 
-/* --- Reader dark mode: flip inverted .md-body elements
-   and soften code surfaces against the black page. --- */
-.reader-dark {
-  --reader-bg: #000;
-  --reader-fg: #fff;
-  --reader-code-bg: #1f1f1f;
-  --reader-code-border: #3a3a3a;
+/* --- Reader surface: two theming axes on the ReaderShell root. ---
+   Axis 1 = mode (.reader-dark), Axis 2 = palette (.reader-sepia). Both classes
+   sit on the same root element, so the palette tokens cascade to the chrome
+   (bg-surface/text-ink/border-line) AND to every .md-body below it — one token
+   source for the whole reader. --ink-soft/--ink-dim derive from the winning
+   --ink/--surface on this element, so they track the active palette. */
+.reader-surface {
+  --surface: #ffffff;
+  --surface-2: #f0f0f0;
+  --ink: #000000;
+  --line: #000000;
+  --line-2: #d4d4d4;
+  --accent: #000000;
+  --accent-ink: #ffffff;
+  --ink-soft: color-mix(in srgb, var(--ink) 62%, var(--surface));
+  --ink-dim: color-mix(in srgb, var(--ink) 76%, var(--surface));
+  background: var(--surface);
+  color: var(--ink);
 }
-
-/* .md-body sets light-mode reader variables on itself, which would otherwise
-   shadow the .reader-dark values for its own subtree (highlight/code/mark and
-   the live-preview editor all read these). Re-assert the dark values with a
-   higher-specificity selector so they win inside a dark reader. */
-.reader-dark .md-body {
-  --reader-bg: #000;
-  --reader-fg: #fff;
-  --reader-code-bg: #1f1f1f;
-  --reader-code-border: #3a3a3a;
+/* mono dark */
+.reader-surface.reader-dark {
+  --surface: #000000;
+  --surface-2: #1f1f1f;
+  --ink: #ffffff;
+  --line: #ffffff;
+  --line-2: #3a3a3a;
+  --accent: #ffffff;
+  --accent-ink: #000000;
+}
+/* sepia light — warm paper / dark warm-gray ink (eye-care) */
+.reader-surface.reader-sepia {
+  --surface: #f4ecd8;
+  --surface-2: #ece1c7;
+  --ink: #45423b;
+  --line: #8a7f68;
+  --line-2: #d4c7a6;
+  --accent: #5f5647;
+  --accent-ink: #f4ecd8;
+}
+/* sepia dark — warm charcoal, low-glare for night reading */
+.reader-surface.reader-sepia.reader-dark {
+  --surface: #2a2620;
+  --surface-2: #332e26;
+  --ink: #e8ddc7;
+  --line: #6a6151;
+  --line-2: #4a4336;
+  --accent: #cbb892;
+  --accent-ink: #2a2620;
 }
 
 /* `==highlight==` markdown extension renders as <mark>. In strict B/W,

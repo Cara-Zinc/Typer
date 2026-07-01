@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Columns2,
+  Eye,
   Minus,
   Moon,
   Plus,
@@ -16,6 +17,9 @@ import { formatReadingTime } from "./useReadingTimer";
 
 export type SplitMode = 1 | 2;
 export type ReaderTheme = "light" | "dark";
+/** Palette axis, orthogonal to the light/dark mode axis.
+ *  mono = the B/W identity; sepia = warm eye-care (cream / dark warm-gray). */
+export type ReaderPalette = "mono" | "sepia";
 
 export const FONT_SCALE_MIN = 0.7;
 export const FONT_SCALE_MAX = 2.0;
@@ -35,6 +39,8 @@ type Props = {
   onFontDec: () => void;
   theme: ReaderTheme;
   onThemeToggle: () => void;
+  palette: ReaderPalette;
+  onPaletteToggle: () => void;
   /** Continuous reading seconds for the currently open file (owned by parent). */
   readingSeconds: number;
   status?: string;
@@ -59,6 +65,8 @@ export function ReaderShell({
   onFontDec,
   theme,
   onThemeToggle,
+  palette,
+  onPaletteToggle,
   readingSeconds,
   status,
   toolbarExtra,
@@ -93,18 +101,19 @@ export function ReaderShell({
   };
 
   const dark = theme === "dark";
-  const bg = dark ? "bg-black" : "bg-white";
-  const fg = dark ? "text-white" : "text-black";
-  const border = dark ? "border-white" : "border-black";
-  const subtle = dark ? "text-white/60" : "text-black/60";
-  const dim = dark ? "text-white/70" : "text-black/70";
+  const sepia = palette === "sepia";
+  // Colors now come from the reader-surface palette tokens (mode × palette),
+  // set on the root below; these utility names resolve against those vars.
+  const border = "border-line";
+  const subtle = "text-ink-soft";
+  const dim = "text-ink-dim";
 
   return (
     <div
       ref={rootRef}
       tabIndex={0}
       onKeyDown={handleKeyDown}
-      className={`grow flex flex-col min-h-0 outline-none ${bg} ${fg}`}
+      className={`grow flex flex-col min-h-0 outline-none reader-surface ${dark ? "reader-dark" : ""} ${sepia ? "reader-sepia" : ""}`}
     >
       <div
         className={`flex items-center px-5 py-3 border-b font-mono text-xs uppercase tracking-[0.25em] gap-4 shrink-0 ${border}`}
@@ -176,9 +185,17 @@ export function ReaderShell({
           <button
             onClick={onThemeToggle}
             className="hover:underline flex items-center gap-1"
-            title={dark ? "Switch to light theme" : "Switch to dark theme"}
+            title={dark ? "Switch to light mode" : "Switch to dark mode"}
           >
             {dark ? <Sun size={14} /> : <Moon size={14} />}
+          </button>
+
+          <button
+            onClick={onPaletteToggle}
+            className={`hover:underline flex items-center gap-1 ${sepia ? "" : subtle}`}
+            title={sepia ? "Eye-care (sepia) on — switch to mono B/W" : "Switch to eye-care (sepia) palette"}
+          >
+            <Eye size={14} />
           </button>
 
           {!hideSplitControl && (
