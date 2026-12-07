@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { BookOpen } from "lucide-react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { readFile, writeTextFile } from "@tauri-apps/plugin-fs";
@@ -25,6 +25,8 @@ import {
   type ReaderAnnotationLocator,
   type ReaderDocumentAnnotationMeta,
 } from "../state/ReaderAnnotationsContext";
+import { useActivity } from "../state/ActivityContext";
+import { countWords } from "../utils/date";
 
 const SPLIT_PREF_KEY = "triptych.reader.split";
 const FONT_PREF_KEY = "triptych.reader.fontScale";
@@ -74,6 +76,7 @@ function decodeUtf8(buffer: ArrayBuffer) {
 }
 
 type Props = {
+  isActive?: boolean;
   pendingOpenRequest?: ReaderOpenRequest | null;
   onPendingConsumed?: () => void;
 };
@@ -136,7 +139,7 @@ function annotationMeta(file: LoadedFile): ReaderDocumentAnnotationMeta {
   };
 }
 
-export function ReadingTable({ pendingOpenRequest, onPendingConsumed }: Props) {
+export function ReadingTable({ isActive = true, pendingOpenRequest, onPendingConsumed }: Props) {
   const [file, setFile] = useState<LoadedFile | null>(null);
   const [loading, setLoading] = useState(false);
   const [loadingMessage, setLoadingMessage] = useState("Loading…");
@@ -150,10 +153,77 @@ export function ReadingTable({ pendingOpenRequest, onPendingConsumed }: Props) {
   const [markdownMode, setMarkdownMode] = useState<MarkdownViewMode>("write");
   const [markdownSaveStatus, setMarkdownSaveStatus] = useState<MarkdownSaveStatus>("saved");
   const annotationStore = useReaderAnnotations();
+  const { recordPageVisited, recordReadingSeconds, recordWordsWritten } = useActivity();
+
+  const isMarkdownWriting =
+    file?.kind === "text" && file.format === "md" && file.canWriteVault && markdownMode === "write";
+  const isActivelyReading = isActive && file !== null && !isMarkdownWriting;
 
   // Timer lives at the table level so split/unsplit doesn't reset it.
-  // Resets only when the open file changes.
-  const readingSeconds = useReadingTimer(file?.name ?? null);
+  // Resets only when the open file changes; pauses when Reading Table is hidden
+  // or when editing Markdown in Write mode.
+  const readingSeconds = useReadingTimer(file?.documentKey ?? null, isActivelyReading);
+
+  // Flush real elapsed reading seconds into ActivityContext in small batches.
+  const pendingSecondsRef = useRef(0);
+  const lastLocationRef = useRef<{ title: string; location: string }>({ title: "", location: "" });
+  const lastTimerValRef = useRef(0);
+
+  const flushReadingSeconds = useCallback(() => {
+    const secs = pendingSecondsRef.current;
+    if (secs <= 0) return;
+    pendingSecondsRef.current = 0;
+    recordReadingSeconds(
+      secs,
+      lastLocationRef.current.title ? lastLocationRef.current : undefined,
+    );
+  }, [recordReadingSeconds]);
+
+  useEffect(() => {
+    // Reset baseline whenever the document switches (timer resets to 0).
+    if (readingSeconds < lastTimerValRef.current) {
+      flushReadingSeconds();
+      lastTimerValRef.current = readingSeconds;
+      return;
+    }
+    const delta = readingSeconds - lastTimerValRef.current;
+    lastTimerValRef.current = readingSeconds;
+    if (delta > 0) {
+      pendingSecondsRef.current += delta;
+      if (pendingSecondsRef.current >= 5) {
+        flushReadingSeconds();
+      }
+    }
+  }, [readingSeconds, flushReadingSeconds]);
+
+  useEffect(() => {
+    if (!isActivelyReading) {
+      flushReadingSeconds();
+    }
+  }, [isActivelyReading, flushReadingSeconds]);
+
+  useEffect(() => {
+    const onHidden = () => {
+      if (document.hidden) flushReadingSeconds();
+    };
+    document.addEventListener("visibilitychange", onHidden);
+    return () => {
+      document.removeEventListener("visibilitychange", onHidden);
+      flushReadingSeconds();
+    };
+  }, [flushReadingSeconds]);
+
+  const handlePageVisited = useCallback(
+    (pageKey: string, title: string, location: string) => {
+      lastLocationRef.current = { title, location };
+      recordPageVisited(pageKey, { title, location });
+    },
+    [recordPageVisited],
+  );
+
+  // Track real words written when editing Markdown documents in Reading Table.
+  const lastMdWordsRef = useRef<number>(0);
+  const mdDocKeyRef = useRef<string | null>(null);
 
   const toggleSplit = useCallback(() => {
     setSplit((s) => {
@@ -286,12 +356,16 @@ export function ReadingTable({ pendingOpenRequest, onPendingConsumed }: Props) {
   useEffect(() => {
     if (file?.kind === "text" && file.format === "md") {
       const next = decodeUtf8(file.buffer);
+      mdDocKeyRef.current = file.documentKey;
+      lastMdWordsRef.current = countWords(next);
       setMarkdownDraft(next);
       setMarkdownOriginal(next);
       setMarkdownSaveStatus("saved");
       setMarkdownMode(file.canWriteVault ? "write" : "read");
       return;
     }
+    mdDocKeyRef.current = null;
+    lastMdWordsRef.current = 0;
     setMarkdownDraft("");
     setMarkdownOriginal("");
     setMarkdownSaveStatus("saved");
@@ -300,12 +374,20 @@ export function ReadingTable({ pendingOpenRequest, onPendingConsumed }: Props) {
 
   useEffect(() => {
     if (!file || file.kind !== "text" || file.format !== "md" || !file.canWriteVault) return;
+    if (mdDocKeyRef.current !== file.documentKey) return;
     if (markdownDraft === markdownOriginal) {
       setMarkdownSaveStatus("saved");
       return;
     }
     setMarkdownSaveStatus("unsaved");
     const timer = window.setTimeout(() => {
+      const currentWords = countWords(markdownDraft);
+      const delta = currentWords - lastMdWordsRef.current;
+      if (delta > 0) {
+        recordWordsWritten(delta, { title: file.name, totalWords: currentWords });
+      }
+      lastMdWordsRef.current = currentWords;
+
       setMarkdownSaveStatus("saving");
       void writeTextFile(file.path, markdownDraft)
         .then(() => {
@@ -318,7 +400,7 @@ export function ReadingTable({ pendingOpenRequest, onPendingConsumed }: Props) {
         });
     }, 700);
     return () => window.clearTimeout(timer);
-  }, [file, markdownDraft, markdownOriginal]);
+  }, [file, markdownDraft, markdownOriginal, recordWordsWritten]);
 
   const addAnnotation = useCallback(
     async (
@@ -387,6 +469,7 @@ export function ReadingTable({ pendingOpenRequest, onPendingConsumed }: Props) {
     theme,
     onThemeToggle: toggleTheme,
     readingSeconds,
+    onPageVisited: handlePageVisited,
   };
 
   const renderReader = (paneKey: string) => {

@@ -16,6 +16,7 @@ type Props = {
   onThemeToggle: () => void;
   readingSeconds: number;
   readerStatus?: string;
+  onPageVisited?: (pageKey: string, title: string, location: string) => void;
 };
 
 export function HtmlReader({
@@ -32,6 +33,7 @@ export function HtmlReader({
   onThemeToggle,
   readingSeconds,
   readerStatus,
+  onPageVisited,
 }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const [progress, setProgress] = useState(0);
@@ -42,11 +44,21 @@ export function HtmlReader({
     const onScroll = () => {
       const max = el.scrollHeight - el.clientHeight;
       setProgress(max > 0 ? el.scrollTop / max : 0);
+      if (onPageVisited) {
+        const pageH = Math.max(1, el.clientHeight * 0.85);
+        const screenPage = Math.floor(el.scrollTop / pageH) + 1;
+        const totalScreens = Math.max(1, Math.ceil(el.scrollHeight / pageH));
+        onPageVisited(
+          `html:${fileName}#s${screenPage}`,
+          fileName,
+          `${formatLabel} · p.${screenPage}/${totalScreens}`,
+        );
+      }
     };
     onScroll();
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
-  }, [html]);
+  }, [html, fileName, formatLabel, onPageVisited]);
 
   const pageBy = (dir: 1 | -1) => {
     const el = scrollRef.current;

@@ -16,6 +16,13 @@ import {
 } from "react";
 import { exists, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { petsFile } from "./petsPaths";
+import {
+  canPlaceAt,
+  getGridSizeForKind,
+  gridToPixels,
+  normalizeRoomLayout,
+  pixelsToGrid,
+} from "../modes/home/furniture/grid";
 
 const ROOM_FILE = "room.json";
 
@@ -77,11 +84,13 @@ export function RoomLayoutProvider({ initialLayout, children }: Props) {
   useEffect(() => {
     void (async () => {
       const stored = await readLayout();
-      const next = stored ?? initialLayout;
+      const rawNext = stored ?? initialLayout;
+      const next = normalizeRoomLayout(rawNext);
       setLayoutState(next);
-      if (!stored) {
-        // Persist the default so the user has something to drag around even
-        // before they open Furnish.
+      const changed = !stored || JSON.stringify(stored) !== JSON.stringify(next);
+      if (changed) {
+        // Persist normalized grid layout so legacy free-form coordinates
+        // upgrade cleanly on first mount.
         try {
           await writeLayout(next);
         } catch {
@@ -117,20 +126,38 @@ export function RoomLayoutProvider({ initialLayout, children }: Props) {
   );
 
   const setLayout = useCallback(
-    (next: RoomLayout) => lockedWrite(() => next),
+    (next: RoomLayout) => lockedWrite(() => normalizeRoomLayout(next)),
     [lockedWrite],
   );
   const moveItem = useCallback(
     (id: string, x: number, y: number) =>
-      lockedWrite((cur) => ({
-        ...cur,
-        items: cur.items.map((it) => (it.id === id ? { ...it, x, y } : it)),
-      })),
+      lockedWrite((cur) => {
+        const target = cur.items.find((it) => it.id === id);
+        if (!target) return cur;
+        const size = getGridSizeForKind(target.kindId);
+        const snapped = pixelsToGrid(x, y, size);
+        if (!canPlaceAt(cur.items, id, snapped.col, snapped.row, size)) {
+          return cur;
+        }
+        const pos = gridToPixels(snapped.col, snapped.row);
+        return {
+          ...cur,
+          items: cur.items.map((it) => (it.id === id ? { ...it, x: pos.x, y: pos.y } : it)),
+        };
+      }),
     [lockedWrite],
   );
   const addItem = useCallback(
     (item: PlacedItem) =>
-      lockedWrite((cur) => ({ ...cur, items: [...cur.items, item] })),
+      lockedWrite((cur) => {
+        const size = getGridSizeForKind(item.kindId);
+        const snapped = pixelsToGrid(item.x, item.y, size);
+        if (!canPlaceAt(cur.items, null, snapped.col, snapped.row, size)) {
+          return cur;
+        }
+        const pos = gridToPixels(snapped.col, snapped.row);
+        return { ...cur, items: [...cur.items, { ...item, x: pos.x, y: pos.y }] };
+      }),
     [lockedWrite],
   );
   const removeItem = useCallback(

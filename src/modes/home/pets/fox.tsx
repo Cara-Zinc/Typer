@@ -8,7 +8,7 @@ registerPet({
   name: "Bradbury",
   species: "Fox",
   credo: "Has forty notebooks, all begun.",
-  mbtiTypes: ["ENFP", "ESFP", "ENFJ"],
+  mbtiTypes: ["ENFP"],
   aspect: 0.95,
   render: (state) => {
     const { mood, blink, gaze, hunger, dark, accent, tone = "mono" } = state;

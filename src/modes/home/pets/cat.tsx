@@ -8,7 +8,7 @@ registerPet({
   name: "Borges",
   species: "Cat",
   credo: "Will defeat you at chess and at metaphor.",
-  mbtiTypes: ["INTP", "ISTP"],
+  mbtiTypes: ["INTP"],
   aspect: 1.0,
   render: (state) => {
     const { mood, blink, gaze, hunger, dark, accent, tone = "mono" } = state;

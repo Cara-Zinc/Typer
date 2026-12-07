@@ -10,6 +10,12 @@ import "./owl";
 import "./fox";
 import "./tortoise";
 import "./sparkle";
+import "./raven";
+import "./hedgehog";
+import "./crane";
+import "./hound";
+import "./otter";
+import "./rabbit";
 
 export {
   registerPet,

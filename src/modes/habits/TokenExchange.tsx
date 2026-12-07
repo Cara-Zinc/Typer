@@ -3,6 +3,7 @@ import { Minus, Plus } from "lucide-react";
 import { exists, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { habitsFile } from "../../state/habitsPaths";
 import { useHabits } from "../../state/HabitsContext";
+import { useActivity } from "../../state/ActivityContext";
 import { StatsStrip } from "./StatsStrip";
 
 type TaskType =
@@ -116,6 +117,7 @@ function clamp(n: number, min: number, max: number): number {
 
 export function TokenExchange() {
   const { add } = useHabits();
+  const { refreshTaskLog } = useActivity();
   const [taskType, setTaskType] = useState<TaskType>("Exercise");
   const [description, setDescription] = useState("");
   const [tokenAmount, setTokenAmount] = useState(TASK_TYPES.Exercise.default);
@@ -177,6 +179,7 @@ export function TokenExchange() {
       setHistory(next);
       try {
         await writeTaskLog(next);
+        await refreshTaskLog();
       } catch (e) {
         // Tokens already added; surface the log write error but don't roll back.
         setError(`Task logged but file write failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -187,7 +190,7 @@ export function TokenExchange() {
     } finally {
       setSubmitting(false);
     }
-  }, [add, def.min, def.max, description, history, taskType, tokenAmount]);
+  }, [add, def.min, def.max, description, history, refreshTaskLog, taskType, tokenAmount]);
 
   const submitLabel = useMemo(
     () => `Record · Earn ${tokenAmount}`,
