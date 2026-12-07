@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { readFile, exists, mkdir, writeTextFile } from "@tauri-apps/plugin-fs";
 import { openPath } from "@tauri-apps/plugin-opener";
@@ -412,7 +412,13 @@ function refFrontmatter(ref: PartRef): string {
 
 // -------- Component ----------------------------------------------------------
 
-export function Magnifier() {
+type Props = {
+  sourcePath?: string | null;
+  embedded?: boolean;
+  onClose?: () => void;
+};
+
+export function Magnifier({ sourcePath = null, embedded = false, onClose }: Props = {}) {
   const [source, setSource] = useState<Source | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -425,14 +431,9 @@ export function Magnifier() {
   // patterns don't spam errors).
   const [regexDraft, setRegexDraft] = useState<string>("");
 
-  const openSource = useCallback(async () => {
+  const loadSourcePath = useCallback(async (path: string) => {
     setError(null);
     try {
-      const path = await open({
-        filters: [{ name: "Source", extensions: ["epub", "md", "markdown", "txt"] }],
-        multiple: false,
-      });
-      if (!path || typeof path !== "string") return;
       setLoading(true);
       const ext = (path.split(".").pop() ?? "").toLowerCase();
       const src: Source =
@@ -453,6 +454,20 @@ export function Magnifier() {
     }
   }, []);
 
+  const openSource = useCallback(async () => {
+    const path = await open({
+      filters: [{ name: "Source", extensions: ["epub", "md", "markdown", "txt"] }],
+      multiple: false,
+    });
+    if (!path || typeof path !== "string") return;
+    await loadSourcePath(path);
+  }, [loadSourcePath]);
+
+  useEffect(() => {
+    if (!sourcePath || source?.path === sourcePath) return;
+    void loadSourcePath(sourcePath);
+  }, [loadSourcePath, source?.path, sourcePath]);
+
   const closeSource = () => {
     setSource(null);
     setSelectedId(null);
@@ -460,6 +475,7 @@ export function Magnifier() {
     setError(null);
     setExtracting({ phase: "idle" });
     setRegexDraft("");
+    onClose?.();
   };
 
   const toggleExpand = useCallback((id: string) => {
@@ -888,7 +904,7 @@ export function Magnifier() {
       {/* Left: source actions + strategy */}
       <div className="w-1/3 border-r border-black dark:border-white flex flex-col">
         <div className="p-4 bg-black text-white dark:bg-white dark:text-black font-mono uppercase text-sm tracking-widest flex items-center gap-2 shrink-0">
-          <Layers size={16} /> Splitter
+          <Layers size={16} /> Extract
         </div>
 
         <div className="p-6 flex flex-col gap-5 overflow-y-auto">
@@ -951,12 +967,14 @@ export function Magnifier() {
                   ? `Extracting ${extracting.done}/${extracting.total}…`
                   : "Extract All to Vault"}
               </button>
-              <button
-                onClick={openSource}
-                className="w-full border border-black dark:border-white py-2 font-mono uppercase tracking-widest text-xs hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors"
-              >
-                Switch source…
-              </button>
+              {!embedded && (
+                <button
+                  onClick={openSource}
+                  className="w-full border border-black dark:border-white py-2 font-mono uppercase tracking-widest text-xs hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors"
+                >
+                  Switch source…
+                </button>
+              )}
               <button
                 onClick={closeSource}
                 className="w-full border border-black dark:border-white py-2 font-mono uppercase tracking-widest text-xs hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors flex items-center justify-center gap-2"

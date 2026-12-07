@@ -116,12 +116,12 @@ export function ReaderShell({
       className={`grow flex flex-col min-h-0 outline-none reader-surface ${dark ? "reader-dark" : ""} ${sepia ? "reader-sepia" : ""}`}
     >
       <div
-        className={`flex items-center px-5 py-3 border-b font-mono text-xs uppercase tracking-[0.25em] gap-4 shrink-0 ${border}`}
+        className={`reader-toolbar flex items-center px-5 py-3 border-b font-mono text-xs uppercase tracking-[0.25em] gap-4 shrink-0 ${border}`}
       >
-        <span className="truncate flex-1">{title}</span>
+        <span className="reader-toolbar-title min-w-0 truncate flex-1">{title}</span>
 
         <span
-          className={`flex items-center gap-1 shrink-0 ${eyeStrain ? "animate-pulse font-bold" : subtle}`}
+          className={`reader-toolbar-timer flex items-center gap-1 shrink-0 ${eyeStrain ? "animate-pulse font-bold" : subtle}`}
           title={
             eyeStrain
               ? "You've been reading for over 20 minutes — consider looking away for a moment."
@@ -132,18 +132,18 @@ export function ReaderShell({
           <span className="tabular-nums tracking-normal">{formatReadingTime(readingSeconds)}</span>
         </span>
 
-        <span className={`truncate flex-1 text-center ${subtle}`}>{location}</span>
+        <span className={`reader-toolbar-location min-w-0 truncate flex-1 text-center ${subtle}`}>{location}</span>
 
         {status && (
           <span
-            className={`max-w-[16rem] truncate border px-2 py-0.5 text-[0.6rem] tracking-widest ${border} ${subtle}`}
+            className={`reader-toolbar-status max-w-[16rem] min-w-0 truncate border px-2 py-0.5 text-[0.6rem] tracking-widest ${border} ${subtle}`}
             title={status}
           >
             {status}
           </span>
         )}
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="reader-toolbar-actions flex items-center justify-end gap-3 shrink-0">
           {toolbarExtra}
 
           {annotationsPanel && (
@@ -201,16 +201,20 @@ export function ReaderShell({
           {!hideSplitControl && (
             <button
               onClick={onSplitToggle}
-              className="hover:underline flex items-center gap-1"
+              className="reader-icon-command hover:underline flex items-center gap-1"
               title={split === 1 ? "Split into two panes" : "Close split"}
             >
               {split === 1 ? <Columns2 size={14} /> : <Square size={14} />}
-              {split === 1 ? "Split" : "Unsplit"}
+              <span className="reader-command-label">{split === 1 ? "Split" : "Unsplit"}</span>
             </button>
           )}
 
-          <button onClick={onChange} className="hover:underline flex items-center gap-1">
-            <BookOpen size={14} /> Change
+          <button
+            onClick={onChange}
+            className="reader-icon-command hover:underline flex items-center gap-1"
+            title="Change file"
+          >
+            <BookOpen size={14} /> <span className="reader-command-label">Change</span>
           </button>
         </div>
       </div>

@@ -76,6 +76,7 @@ src-tauri/bundle/
 .VolumeIcon.icns
 .com.apple.timemachine.donotpresent
 Icon?
+!src-tauri/icons/
 
 # Files that might appear on a network share / external drive
 .AppleDB

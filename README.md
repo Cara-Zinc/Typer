@@ -5,20 +5,19 @@ sections, organizing a vault, and keeping a habit/reward loop in the same
 workspace. The interface follows a strict black-and-white design language;
 color is reserved for earned rewards and selected companion accents.
 
-## Modes
+## Workspaces
 
-- Home - default landing space with pet onboarding, a study room, furniture
-  editing, and a compact briefing view.
-- Reading Table - opens EPUB, PDF, DOC/DOCX, Markdown, plain text, JSON, and
+- Library - the default local vault browser. Select a file to open it in the
+  Reader, reveal it in Finder, or extract EPUB/Markdown/text sections without
+  leaving the Library workspace.
+- Reader - opens EPUB, PDF, DOC/DOCX, Markdown, plain text, JSON, and
   YAML. Markdown supports GFM, task checkboxes, and KaTeX math.
 - Typer - typewriter-style writing surface with a chapter sidebar (each
   chapter is a Markdown file under the connected vault's `Drafts/`) and a
   margin-note column for per-paragraph sticky notes.
-- Magnifier - splits EPUB, Markdown, and text sources into part files under
-  `.triptych/extracts/` in the connected vault.
-- Archiver - vault browser and document launcher.
-- Habits - token earning, rewards, slot machine, inventory, redemption, pet
-  feeding, stats, and backup/restore.
+- Habit - the fourth app-header workspace. Overview holds task logging and
+  stats; Rewards holds the shop, slot, owned, and redeemed collections; Room
+  holds the companion, furniture, and feeding systems.
 
 ## Development
 
@@ -34,6 +33,26 @@ Useful scripts:
 - `npm run build` runs TypeScript and the Vite production build.
 - `npm run tauri dev` runs the desktop app for end-to-end smoke testing.
 
+## macOS Application
+
+On a Mac with the development dependencies installed, build a standalone release:
+
+```sh
+npm run build:mac
+```
+
+The application is written to `src-tauri/target/release/bundle/macos/Triptych.app`.
+Open it in Finder, or drag it to Applications for everyday use. The frontend and
+Lock-In audio are bundled; Node.js and the development server are not needed to
+run the app. The build targets the current Mac's architecture (Apple Silicon or
+Intel). Rebuild after source changes to update the application.
+
+The existing `com.triptych.app` identifier is preserved so the application keeps
+using its existing app-data location. This command uses ad-hoc signing for local
+use, not Apple Developer ID signing or notarization for distribution to other
+Macs. See the [Tauri signing guide](https://v2.tauri.app/distribute/sign/macos/)
+for distribution signing.
+
 ## Local Data
 
 Triptych stores user data locally through Tauri app data directories.
@@ -42,7 +61,7 @@ Triptych stores user data locally through Tauri app data directories.
   `habits/inventory.json`.
 - Pet and room data: `pets/pet.json`, `pets/room.json`.
 - Vault reader annotations: `<vault>/.triptych/reader-annotations.json`.
-- Magnifier extracts: `<vault>/.triptych/extracts/<source>/`.
+- Library extracts: `<vault>/.triptych/extracts/<source>/`.
 - Typer manuscript: `<vault>/Drafts/_index.json` (chapter metadata) plus one
   `.md` file per chapter (timestamp-prefixed filename, first line is the
   chapter title for legibility outside the app).

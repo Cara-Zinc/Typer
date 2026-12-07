@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { exists, readTextFile } from "@tauri-apps/plugin-fs";
 import { habitsFile } from "../../state/habitsPaths";
+import { HABITS_LOG_UPDATED_EVENT } from "../../state/habitsLog";
 
 type TaskEntry = {
   id: string;
@@ -51,7 +52,7 @@ export function useTodayStats(): TodayStats {
 
   useEffect(() => {
     let cancelled = false;
-    void (async () => {
+    const load = async () => {
       try {
         const path = await habitsFile(TASK_LOG_FILE);
         if (!(await exists(path))) {
@@ -82,8 +83,15 @@ export function useTodayStats(): TodayStats {
       } catch {
         if (!cancelled) setStats({ ...EMPTY, loaded: true });
       }
-    })();
-    return () => { cancelled = true; };
+    };
+    void load();
+    window.addEventListener(HABITS_LOG_UPDATED_EVENT, load);
+    window.addEventListener("focus", load);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(HABITS_LOG_UPDATED_EVENT, load);
+      window.removeEventListener("focus", load);
+    };
   }, []);
 
   return stats;

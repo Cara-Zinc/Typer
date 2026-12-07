@@ -1,19 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { readDir, exists, mkdir, writeTextFile } from "@tauri-apps/plugin-fs";
+import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import {
-  HardDrive,
+  ArrowLeft,
+  BookOpen,
+  ExternalLink,
   Folder,
   FolderOpen,
   FileText,
   ChevronRight,
   ChevronDown,
   Clock,
+  Scissors,
   X,
 } from "lucide-react";
 import { classifyPath } from "./readers/formats";
 import type { ReaderOpenRequest } from "./readers/readerTypes";
 import { useVault } from "../state/VaultContext";
+import { Magnifier } from "./Magnifier";
 
 type TreeNode = {
   name: string;
@@ -100,16 +105,19 @@ function updateNode(
 }
 
 type Props = {
-  /** Called when the user clicks a file with a Reader-supported format. */
+  /** Opens the selected Library file in the mounted Reader workspace. */
   onOpenFile?: (request: ReaderOpenRequest) => void;
 };
 
-export function Archiver({ onOpenFile }: Props = {}) {
+const EXTRACT_EXTS = new Set(["epub", "md", "markdown", "txt"]);
+
+export function Library({ onOpenFile }: Props = {}) {
   const { vaultPath, loaded: vaultLoaded, setVaultPath, clearVaultPath } = useVault();
   const [root, setRoot] = useState<TreeNode | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [connecting, setConnecting] = useState(false);
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
+  const [extractPath, setExtractPath] = useState<string | null>(null);
   const [vaultWritable, setVaultWritable] = useState(false);
   // Transient banner used for "this file type isn't supported by the Reader"
   // and similar in-context messages. Auto-clears after a few seconds.
@@ -213,6 +221,7 @@ export function Archiver({ onOpenFile }: Props = {}) {
   const handleDisconnect = () => {
     setRoot(null);
     setSelectedPath(null);
+    setExtractPath(null);
     setVaultWritable(false);
     setError(null);
     clearVaultPath();
@@ -290,21 +299,34 @@ export function Archiver({ onOpenFile }: Props = {}) {
 
   const handleFileClick = (node: TreeNode) => {
     setSelectedPath(node.path);
-    const cls = classifyPath(node.path);
+    setExtractPath(null);
+    setNotice(null);
+  };
+
+  const openInReader = useCallback((path: string) => {
+    const cls = classifyPath(path);
     if (!cls) {
-      const ext = node.name.split(".").pop() ?? "";
-      setNotice(`Cannot open in Reader: .${ext} is not a supported format.`);
+      const ext = path.split(".").pop() ?? "";
+      setNotice(`Reader does not support .${ext || "unknown"} files.`);
       return;
     }
-    setNotice(null);
     if (!root) return;
     onOpenFile?.({
-      path: node.path,
+      path,
       source: "vault",
       vaultRoot: root.path,
       vaultWritable,
     });
-  };
+  }, [onOpenFile, root, vaultWritable]);
+
+  const revealSelected = useCallback(async () => {
+    if (!selectedPath) return;
+    try {
+      await revealItemInDir(selectedPath);
+    } catch (e) {
+      setNotice(`Could not reveal file: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }, [selectedPath]);
 
   const renderNode = (node: TreeNode, depth = 0) => {
     const isDir = node.type === "directory";
@@ -324,6 +346,18 @@ export function Archiver({ onOpenFile }: Props = {}) {
           } ${node.loading ? "opacity-60" : ""}`}
           style={{ paddingLeft: `${depth * 1.25 + 0.5}rem` }}
           onClick={() => (isDir ? handleToggleDir(node) : handleFileClick(node))}
+          onDoubleClick={() => {
+            if (!isDir) openInReader(node.path);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "Enter") return;
+            event.preventDefault();
+            if (isDir) void handleToggleDir(node);
+            else openInReader(node.path);
+          }}
+          tabIndex={0}
+          role="treeitem"
+          aria-selected={!isDir ? isSelected : undefined}
         >
           {/* Caret column */}
           <span className="shrink-0 inline-flex w-4 justify-center">
@@ -430,101 +464,105 @@ export function Archiver({ onOpenFile }: Props = {}) {
     );
   };
 
+  const selectedName = selectedPath?.split("/").filter(Boolean).pop() ?? null;
+  const selectedExt = selectedName?.includes(".")
+    ? selectedName.split(".").pop()!.toLowerCase()
+    : "";
+  const canOpenSelected = selectedPath ? classifyPath(selectedPath) !== null : false;
+  const canExtractSelected = EXTRACT_EXTS.has(selectedExt);
+
   return (
-    <div className="grow flex h-full overflow-hidden bg-white dark:bg-black text-black dark:text-white">
-      {/* Left sidebar */}
-      <div className="w-1/3 border-r border-black dark:border-white flex flex-col">
-        <div className="p-4 bg-black text-white dark:bg-white dark:text-black font-mono uppercase text-sm tracking-widest flex items-center gap-2 shrink-0">
-          <HardDrive size={16} /> Volume Manager
-        </div>
-        <div className="p-8 flex flex-col gap-6 overflow-y-auto">
-          <p className="font-serif text-sm leading-relaxed">
-            Link a local folder as a Triptych vault. A hidden{" "}
-            <span className="font-mono">.triptych/</span> directory will be created inside to
-            store bookmarks, extracts, and per-vault preferences. Your files are never copied
-            or uploaded.
-          </p>
-
-          {!root ? (
-            <>
-              <button
-                onClick={handleConnect}
-                disabled={connecting}
-                className="w-full border-2 border-black dark:border-white py-3 font-mono uppercase tracking-widest text-sm font-bold hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-all flex items-center justify-center gap-2 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] hover:translate-x-[2px] hover:translate-y-[2px] hover:shadow-[2px_2px_0px_0px_rgba(0,0,0,1)] dark:hover:shadow-[2px_2px_0px_0px_rgba(255,255,255,1)] active:translate-x-[4px] active:translate-y-[4px] active:shadow-none disabled:opacity-50"
-              >
-                <Folder size={18} /> {connecting ? "Connecting…" : "Connect Local Folder"}
+    <div className="library-shell grow h-full overflow-hidden bg-white dark:bg-black text-black dark:text-white">
+      <aside className="library-sidebar border-r border-black dark:border-white">
+        <div className="library-pane-header">
+          <span>Library</span>
+          {root && (
+            <div className="flex items-center gap-1">
+              <button type="button" onClick={handleConnect} title="Switch vault" aria-label="Switch vault">
+                <FolderOpen size={14} />
               </button>
-              {renderHistory()}
-            </>
-          ) : (
-            <div className="flex flex-col gap-3">
-              <div className="border border-black dark:border-white p-3 break-all">
-                <div className="font-mono text-[0.6rem] uppercase tracking-widest opacity-60 mb-1">
-                  Connected vault
-                </div>
-                <div className="font-mono text-xs leading-relaxed">{root.path}</div>
-              </div>
-              <button
-                onClick={handleConnect}
-                className="w-full border border-black dark:border-white py-2 font-mono uppercase tracking-widest text-xs hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors"
-              >
-                Switch Folder…
+              <button type="button" onClick={handleDisconnect} title="Disconnect vault" aria-label="Disconnect vault">
+                <X size={14} />
               </button>
-              <button
-                onClick={handleDisconnect}
-                className="w-full border border-black dark:border-white py-2 font-mono uppercase tracking-widest text-xs hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors flex items-center justify-center gap-2"
-              >
-                <X size={12} /> Disconnect
-              </button>
-              {renderHistory()}
-            </div>
-          )}
-
-          {error && (
-            <div className="p-4 border border-black dark:border-white font-mono text-xs whitespace-pre-wrap">
-              <span className="font-bold block mb-1">Notice</span>
-              {error}
-            </div>
-          )}
-
-          {notice && (
-            <div className="p-4 border border-black dark:border-white bg-black text-white dark:bg-white dark:text-black font-mono text-xs whitespace-pre-wrap">
-              <span className="font-bold block mb-1">⚠ Cannot Open</span>
-              {notice}
             </div>
           )}
         </div>
-      </div>
 
-      {/* Right pane */}
-      <div className="w-2/3 flex flex-col bg-white dark:bg-black">
-        <div className="p-4 border-b border-black dark:border-white font-mono text-xs tracking-widest flex justify-between items-center shrink-0 gap-4">
-          <span className="truncate">PATH: {root?.path ?? "—"}</span>
-          {relativeSelected && (
-            <span className="truncate text-black/60 dark:text-white/60 max-w-md text-right">
-              SELECTED: {relativeSelected}
-            </span>
-          )}
-        </div>
-
-        <div className="p-6 overflow-y-auto grow bg-white dark:bg-black">
-          {root ? (
-            <div className="border border-black dark:border-white p-3 shadow-[4px_4px_0px_0px_rgba(0,0,0,1)] dark:shadow-[4px_4px_0px_0px_rgba(255,255,255,1)] min-h-full">
+        {!root ? (
+          <div className="library-connect-panel">
+            <div>
+              <h2>Choose your working library</h2>
+              <p>Triptych reads files in place and keeps its metadata inside a hidden <span className="font-mono">.triptych/</span> folder.</p>
+            </div>
+            <button type="button" onClick={handleConnect} disabled={connecting} className="library-primary-command">
+              <Folder size={16} /> {connecting ? "Connecting…" : "Connect folder"}
+            </button>
+            {renderHistory()}
+          </div>
+        ) : (
+          <>
+            <div className="library-vault-path" title={root.path}>{root.path}</div>
+            <div className="library-tree" role="tree" aria-label="Library files">
               {renderNode(root)}
             </div>
-          ) : (
-            <div className="h-full flex flex-col items-center justify-center text-center p-12">
-              <Folder size={64} className="mb-6 opacity-30" />
-              <p className="font-mono text-sm text-black/60 dark:text-white/60 max-w-sm leading-relaxed">
-                No vault connected.
-                <br />
-                Click <span className="font-bold">Connect Local Folder</span> on the left to
-                pick a directory from your filesystem.
-              </p>
+          </>
+        )}
+
+        {(error || notice) && (
+          <div className="library-notice" role="status">
+            {error || notice}
+          </div>
+        )}
+      </aside>
+
+      <section className="library-workspace">
+        {extractPath ? (
+          <Magnifier sourcePath={extractPath} embedded onClose={() => setExtractPath(null)} />
+        ) : selectedPath ? (
+          <>
+            <div className="library-workspace-header">
+              <span>{selectedExt ? selectedExt.toUpperCase() : "FILE"}</span>
+              <span className="truncate">{relativeSelected}</span>
             </div>
-          )}
-        </div>
-      </div>
+            <div className="library-file-detail">
+              <div className="library-file-heading">
+                <FileText size={30} strokeWidth={1.35} />
+                <div className="min-w-0">
+                  <h1>{selectedName}</h1>
+                  <p>{selectedPath}</p>
+                </div>
+              </div>
+              <div className="library-file-actions" aria-label="File actions">
+                {canOpenSelected && (
+                  <button type="button" onClick={() => openInReader(selectedPath)} className="is-primary">
+                    <BookOpen size={16} /> Open in Reader
+                  </button>
+                )}
+                {canExtractSelected && (
+                  <button type="button" onClick={() => setExtractPath(selectedPath)}>
+                    <Scissors size={16} /> Extract
+                  </button>
+                )}
+                <button type="button" onClick={() => void revealSelected()}>
+                  <ExternalLink size={16} /> Reveal in Finder
+                </button>
+              </div>
+              <p className="library-file-hint">Double-click the file in the Library, or press Enter, to open it in Reader.</p>
+            </div>
+          </>
+        ) : (
+          <div className="library-empty-workspace">
+            <ArrowLeft size={22} />
+            <div>
+              <h1>Select a file</h1>
+              <p>Reader and Extract actions appear here when the selected format supports them.</p>
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }
+
+/** Compatibility export for older imports while the product name is Library. */
+export const Archiver = Library;

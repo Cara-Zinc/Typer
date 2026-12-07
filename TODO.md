@@ -7,8 +7,10 @@ review before expanding the feature set again.
 
 ## Current Status
 
-- Top-level modes: Home, Reading Table, Typer, Magnifier, Archiver, Habits.
-- Habits sub-tabs: Exchange, Slot, Shop, Owned, Redeemed, Pet.
+- Primary workspaces: Library, Reader, Typer, Habit. The token balance remains
+  informational; Developer Atlas remains development-only.
+- Habits sections: Overview, Rewards, Room. Existing Exchange, Slot, Shop,
+  Owned, Redeemed, Pet, and Furnish behavior remains nested inside them.
 - `npm run build` passes in this worktree. Vite reports a large chunk warning;
   that is a backlog item, not a release blocker.
 - `npm run tauri dev` has not yet been fully smoke-tested end-to-end for the

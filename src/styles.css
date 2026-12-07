@@ -70,6 +70,96 @@ body:has(.dark) {
   color: #ffffff;
 }
 
+html:has(.lock-in-active),
+body:has(.lock-in-active) {
+  background: #ffffff;
+  color: #000000;
+}
+
+/* Lock-In / White Room mode. The app remains functional, but color and chrome
+   are stripped down to a clinical black-on-white field. */
+.lock-in-active {
+  background: #ffffff !important;
+  color: #000000 !important;
+  color-scheme: light;
+  filter: grayscale(1) contrast(1.08);
+}
+.lock-in-active main,
+.lock-in-active .bg-black,
+.lock-in-active .bg-white,
+.lock-in-active .dark\:bg-black,
+.lock-in-active .dark\:bg-white {
+  background-color: #ffffff !important;
+}
+.lock-in-active .text-white,
+.lock-in-active .text-black,
+.lock-in-active .dark\:text-white,
+.lock-in-active .dark\:text-black {
+  color: #000000 !important;
+}
+.lock-in-active .border-white,
+.lock-in-active .border-black,
+.lock-in-active .dark\:border-white,
+.lock-in-active .dark\:border-black {
+  border-color: #000000 !important;
+}
+.lock-in-active .lock-in-invert {
+  background: #000000 !important;
+  color: #ffffff !important;
+  border-color: #000000 !important;
+}
+.lock-in-active .lock-in-bar {
+  background: #ffffff !important;
+  color: #000000 !important;
+  filter: none;
+}
+.lock-in-active .lock-in-target-active {
+  background: #000000 !important;
+  color: #ffffff !important;
+}
+
+html:has(.lock-in-active.dark),
+body:has(.lock-in-active.dark) {
+  background: #000000;
+  color: #ffffff;
+}
+.lock-in-active.dark {
+  background: #000000 !important;
+  color: #ffffff !important;
+}
+.lock-in-active.dark main,
+.lock-in-active.dark .bg-black,
+.lock-in-active.dark .bg-white,
+.lock-in-active.dark .dark\:bg-black,
+.lock-in-active.dark .dark\:bg-white {
+  background-color: #000000 !important;
+}
+.lock-in-active.dark .text-white,
+.lock-in-active.dark .text-black,
+.lock-in-active.dark .dark\:text-white,
+.lock-in-active.dark .dark\:text-black {
+  color: #ffffff !important;
+}
+.lock-in-active.dark .border-white,
+.lock-in-active.dark .border-black,
+.lock-in-active.dark .dark\:border-white,
+.lock-in-active.dark .dark\:border-black {
+  border-color: #ffffff !important;
+}
+.lock-in-active.dark .lock-in-invert,
+.lock-in-active.dark .lock-in-target-active {
+  background: #ffffff !important;
+  color: #000000 !important;
+  border-color: #ffffff !important;
+}
+.lock-in-active.dark .lock-in-bar {
+  background: #000000 !important;
+  color: #ffffff !important;
+}
+.lock-in-active.dark input[type="range"] {
+  accent-color: #ffffff;
+}
+
 ::selection {
   background: #000000;
   color: #ffffff;
@@ -77,6 +167,686 @@ body:has(.dark) {
 .dark ::selection {
   background: #ffffff;
   color: #000000;
+}
+
+/* Triptych's primary workflow rail: four recognizable modules, contextual tools. */
+.app-header {
+  display: grid;
+  grid-template-columns: minmax(8.5rem, auto) minmax(20rem, 36rem) minmax(0, 1fr);
+  height: 56px;
+  min-height: 56px;
+  padding: 0 1.25rem;
+  gap: clamp(1rem, 2.5vw, 2.75rem);
+}
+.app-brand {
+  white-space: nowrap;
+  line-height: 1;
+}
+.app-nav {
+  align-self: stretch;
+  height: 100%;
+  position: relative;
+}
+.app-nav-button {
+  flex: 1 1 0;
+  min-width: 0;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  padding: 0 1rem;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.58;
+  transition: opacity 150ms ease;
+}
+.app-nav-button:hover,
+.app-nav-button:focus-visible,
+.app-nav-button.is-active {
+  opacity: 1;
+}
+.app-nav-button.is-active::after {
+  content: "";
+  position: absolute;
+  left: 1rem;
+  right: 1rem;
+  bottom: -1px;
+  height: 3px;
+  background: currentColor;
+}
+.app-nav-button svg,
+.app-action svg {
+  flex: 0 0 auto;
+}
+.app-actions {
+  justify-self: end;
+  align-self: stretch;
+  height: 100%;
+  min-width: 0;
+  flex-shrink: 0;
+  gap: 0.35rem;
+}
+.app-action {
+  height: 100%;
+  padding: 0 0.7rem;
+  white-space: nowrap;
+  font-size: 0.7rem;
+  letter-spacing: 0;
+  text-decoration: none;
+}
+.app-action:hover,
+.app-action:focus-visible {
+  background: rgba(0, 0, 0, 0.06);
+}
+.dark .app-action:hover,
+.dark .app-action:focus-visible {
+  background: rgba(255, 255, 255, 0.1);
+}
+.app-token-balance,
+.app-icon-action {
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+.app-token-balance {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0 0.75rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.app-token-label {
+  font-size: 0.62rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+.app-icon-action {
+  width: 2.7rem;
+  display: grid;
+  place-items: center;
+}
+.app-icon-action:hover,
+.app-icon-action:focus-visible {
+  background: rgba(0, 0, 0, 0.06);
+}
+.dark .app-icon-action:hover,
+.dark .app-icon-action:focus-visible {
+  background: rgba(255, 255, 255, 0.1);
+}
+.app-more {
+  position: relative;
+  height: 100%;
+}
+.app-more-menu {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + 1px);
+  right: 0;
+  width: 13.5rem;
+  border: 1px solid currentColor;
+  background: #ffffff;
+  color: #000000;
+  box-shadow: 5px 5px 0 #000000;
+}
+.dark .app-more-menu {
+  background: #000000;
+  color: #ffffff;
+  box-shadow: 5px 5px 0 #ffffff;
+}
+.app-more-menu button {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1.2rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.7rem 0.8rem;
+  background: transparent;
+  color: inherit;
+  border: 0;
+  text-align: left;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+.app-more-menu button + button {
+  border-top: 1px solid currentColor;
+}
+.app-more-menu button:hover,
+.app-more-menu button:focus-visible {
+  background: #000000;
+  color: #ffffff;
+}
+.dark .app-more-menu button:hover,
+.dark .app-more-menu button:focus-visible {
+  background: #ffffff;
+  color: #000000;
+}
+.app-menu-glyph {
+  display: inline-grid;
+  place-items: center;
+  font-weight: 700;
+}
+
+@media (max-width: 1520px) {
+  .app-header {
+    padding: 0 1rem;
+    gap: 1.2rem;
+  }
+  .app-brand {
+    font-size: 1.45rem;
+  }
+  .app-nav-button {
+    padding: 0 0.55rem;
+  }
+}
+
+@media (max-width: 1360px) {
+  .app-header {
+    grid-template-columns: minmax(7.5rem, auto) minmax(20rem, 28rem) minmax(0, 1fr);
+  }
+  .app-brand {
+    font-size: 1.25rem;
+  }
+}
+
+@media (max-width: 1120px) {
+  .app-header {
+    grid-template-columns: 7.25rem minmax(20rem, 24rem) minmax(0, 1fr);
+    gap: 0.65rem;
+  }
+  .app-nav-button {
+    gap: 0.35rem;
+    padding: 0 0.35rem;
+    font-size: 0.68rem;
+  }
+}
+
+@media (max-width: 840px) {
+  .app-header {
+    grid-template-columns: 6.4rem minmax(12rem, 1fr) auto;
+    height: 52px;
+    min-height: 52px;
+    padding: 0 0.65rem;
+    gap: 0.35rem;
+  }
+  .app-brand {
+    font-size: 1.05rem;
+  }
+  .app-action-label,
+  .app-token-label {
+    display: none;
+  }
+  .app-action,
+  .app-token-balance {
+    padding-left: 0.5rem;
+    padding-right: 0.5rem;
+  }
+  .app-icon-action {
+    width: 2.35rem;
+  }
+}
+
+/* Library keeps navigation stable while its contextual workspace changes. */
+.library-shell {
+  display: grid;
+  grid-template-columns: minmax(16rem, 29%) minmax(0, 1fr);
+  min-width: 0;
+}
+.library-sidebar,
+.library-workspace {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.library-pane-header,
+.library-workspace-header {
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 1rem;
+  border-bottom: 1px solid currentColor;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+.library-pane-header {
+  background: #000000;
+  color: #ffffff;
+}
+.dark .library-pane-header {
+  background: #ffffff;
+  color: #000000;
+}
+.library-pane-header button {
+  width: 1.8rem;
+  height: 1.8rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+}
+.library-pane-header button:hover,
+.library-pane-header button:focus-visible {
+  opacity: 0.65;
+}
+.library-vault-path {
+  padding: 0.6rem 0.85rem;
+  border-bottom: 1px solid currentColor;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.62rem;
+  opacity: 0.58;
+}
+.library-tree {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 0.65rem 0;
+}
+.library-tree [role="treeitem"]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.library-connect-panel {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+}
+.library-connect-panel h2,
+.library-file-detail h1,
+.library-empty-workspace h1 {
+  margin: 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.35rem, 2vw, 2rem);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.library-connect-panel p,
+.library-empty-workspace p {
+  margin: 0.6rem 0 0;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  opacity: 0.68;
+}
+.library-primary-command {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border: 1px solid currentColor;
+  background: #000000;
+  color: #ffffff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+.dark .library-primary-command {
+  background: #ffffff;
+  color: #000000;
+}
+.library-notice {
+  padding: 0.7rem 0.85rem;
+  border-top: 1px solid currentColor;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.65rem;
+  line-height: 1.4;
+}
+.library-file-detail {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: clamp(2rem, 6vw, 5.5rem);
+}
+.library-file-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 1.25rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid currentColor;
+}
+.library-file-detail h1 {
+  overflow-wrap: anywhere;
+}
+.library-file-detail p {
+  margin: 0.55rem 0 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.65rem;
+  line-height: 1.55;
+  opacity: 0.58;
+  overflow-wrap: anywhere;
+}
+.library-file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  padding-top: 1.5rem;
+}
+.library-file-actions button {
+  min-height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.9rem;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+.library-file-actions button:hover,
+.library-file-actions button:focus-visible,
+.library-file-actions button.is-primary {
+  background: #000000;
+  color: #ffffff;
+}
+.dark .library-file-actions button:hover,
+.dark .library-file-actions button:focus-visible,
+.dark .library-file-actions button.is-primary {
+  background: #ffffff;
+  color: #000000;
+}
+.library-file-hint {
+  margin-top: 1.2rem !important;
+}
+.library-empty-workspace {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 3rem;
+}
+
+/* Habits has three durable layers; smaller switches stay contextual. */
+.habits-header {
+  min-height: 48px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: stretch;
+  border-bottom: 1px solid currentColor;
+}
+.habits-header nav {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+.habits-header nav button {
+  min-width: 7.5rem;
+  padding: 0 1rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+.habits-header nav button:hover,
+.habits-header nav button:focus-visible,
+.habits-header nav button.is-active {
+  opacity: 1;
+}
+.habits-header nav button.is-active {
+  border-bottom-color: currentColor;
+}
+.habits-balance {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0 1rem;
+  border-left: 1px solid currentColor;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+.habits-balance span {
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+.habits-balance strong {
+  font-size: 0.85rem;
+}
+.habits-help-button {
+  width: 3rem;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-left: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+}
+.habits-help-button:hover,
+.habits-help-button:focus-visible {
+  background: #000000;
+  color: #ffffff;
+}
+.dark .habits-help-button:hover,
+.dark .habits-help-button:focus-visible {
+  background: #ffffff;
+  color: #000000;
+}
+.habit-context-switch {
+  min-height: 42px;
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid currentColor;
+}
+.habit-context-switch button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 6.5rem;
+  padding: 0 0.85rem;
+  border: 0;
+  border-right: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+.habit-context-switch button:hover,
+.habit-context-switch button:focus-visible,
+.habit-context-switch button.is-active {
+  background: #000000;
+  color: #ffffff;
+}
+.dark .habit-context-switch button:hover,
+.dark .habit-context-switch button:focus-visible,
+.dark .habit-context-switch button.is-active {
+  background: #ffffff;
+  color: #000000;
+}
+.habit-context-note {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  padding: 0 1rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+.habits-briefing {
+  min-height: 60px;
+  display: grid;
+  grid-template-columns: auto repeat(5, minmax(5.5rem, 1fr));
+  border-bottom: 1px solid currentColor;
+}
+.habits-briefing-title,
+.habits-briefing > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0 1rem;
+  border-right: 1px solid currentColor;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+.habits-briefing-title {
+  align-items: center;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1rem;
+  font-style: italic;
+}
+.habits-briefing > div span {
+  font-size: 0.58rem;
+  text-transform: uppercase;
+  opacity: 0.55;
+}
+.habits-briefing > div strong {
+  font-size: 0.78rem;
+}
+
+@media (max-width: 1120px) {
+  .library-shell {
+    grid-template-columns: minmax(14rem, 28%) minmax(0, 1fr);
+  }
+  .library-file-detail {
+    padding: 2.25rem;
+  }
+  .habits-header nav button {
+    min-width: 6rem;
+  }
+  .habits-briefing {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .habits-briefing-title {
+    display: none;
+  }
+  .habits-briefing > div {
+    padding: 0 0.65rem;
+  }
+}
+
+@media (max-width: 840px) {
+  .library-shell {
+    grid-template-columns: 13.5rem minmax(0, 1fr);
+  }
+  .library-file-detail {
+    padding: 1.5rem;
+  }
+  .habits-header nav button {
+    min-width: 5rem;
+    padding: 0 0.6rem;
+  }
+  .habits-balance span,
+  .habit-context-note {
+    display: none;
+  }
+  .habit-context-switch button {
+    min-width: 5.5rem;
+  }
+}
+
+/* Reader chrome: the toolbar can wrap into two compact rows instead of pushing
+   controls beyond the window edge on scaled iPad displays. */
+.reader-toolbar {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.reader-toolbar-title {
+  flex: 1 1 13rem;
+}
+.reader-toolbar-location {
+  flex: 0 1 12rem;
+}
+.reader-toolbar-status {
+  flex: 0 1 14rem;
+}
+.reader-toolbar-actions {
+  flex: 1 1 auto;
+  min-width: min(100%, 22rem);
+  flex-wrap: wrap;
+}
+.reader-toolbar-actions > * {
+  flex-shrink: 0;
+}
+
+@media (max-width: 1360px) {
+  .reader-toolbar {
+    padding: 0.65rem 1rem;
+    gap: 0.65rem 0.9rem;
+    letter-spacing: 0.14em;
+  }
+  .reader-toolbar-title {
+    flex-basis: 10rem;
+  }
+  .reader-toolbar-location {
+    flex-basis: 8rem;
+  }
+  .reader-toolbar-status {
+    max-width: 12rem;
+  }
+  .reader-toolbar-actions {
+    gap: 0.55rem;
+  }
+  .reader-command-label {
+    display: none;
+  }
+}
+
+@media (max-width: 1080px) {
+  .reader-toolbar-title {
+    order: 1;
+    flex: 1 1 14rem;
+  }
+  .reader-toolbar-timer {
+    order: 2;
+  }
+  .reader-toolbar-location {
+    order: 3;
+    flex: 1 1 8rem;
+    text-align: left;
+  }
+  .reader-toolbar-status {
+    order: 4;
+    flex: 1 1 10rem;
+    max-width: none;
+  }
+  .reader-toolbar-actions {
+    order: 5;
+    width: 100%;
+    justify-content: flex-start;
+  }
 }
 
 /* --- Typewriter strike animation ---
@@ -529,8 +1299,8 @@ body:has(.dark) {
   width: 100%;
 }
 .md-reader-column {
-  width: min(34vw, 44rem);
-  min-width: min(100%, 28rem);
+  width: min(100%, clamp(32rem, 58vw, 58rem));
+  min-width: 0;
   max-width: 100%;
   overflow-x: auto;
 }

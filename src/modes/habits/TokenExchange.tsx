@@ -1,18 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Minus, Plus } from "lucide-react";
-import { exists, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
-import { habitsFile } from "../../state/habitsPaths";
 import { useHabits } from "../../state/HabitsContext";
+import {
+  createTaskEntryId,
+  readTaskLog,
+  writeTaskLog,
+  type TaskEntry,
+  type TaskType,
+} from "../../state/habitsLog";
 import { StatsStrip } from "./StatsStrip";
-
-type TaskType =
-  | "Exercise"
-  | "Work/Study"
-  | "Reading"
-  | "Meditation"
-  | "Healthy Habit"
-  | "Creative Work"
-  | "Custom";
 
 type TaskTypeDef = {
   description: string;
@@ -75,33 +71,6 @@ const TASK_TYPE_ORDER: TaskType[] = [
   "Creative Work",
   "Custom",
 ];
-
-type TaskEntry = {
-  id: string;
-  taskType: TaskType;
-  tokens: number;
-  description: string;
-  timestamp: string;
-};
-
-const TASK_LOG_FILE = "task_log.json";
-
-async function readTaskLog(): Promise<TaskEntry[]> {
-  const path = await habitsFile(TASK_LOG_FILE);
-  if (!(await exists(path))) return [];
-  try {
-    const raw = await readTextFile(path);
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as TaskEntry[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-async function writeTaskLog(entries: TaskEntry[]): Promise<void> {
-  const path = await habitsFile(TASK_LOG_FILE);
-  await writeTextFile(path, JSON.stringify(entries, null, 2));
-}
 
 function formatTimestamp(iso: string): string {
   const d = new Date(iso);
@@ -167,7 +136,7 @@ export function TokenExchange() {
         return;
       }
       const entry: TaskEntry = {
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        id: createTaskEntryId(),
         taskType,
         tokens: amount,
         description: desc,
@@ -200,9 +169,9 @@ export function TokenExchange() {
           thresholds are crossed. See [[feedback-color-as-reward]]. */}
       <StatsStrip entries={history} />
 
-      <div className="grow flex min-h-0 overflow-hidden">
+      <div className="grow flex min-h-0 min-w-0 overflow-hidden">
       {/* Left: record form */}
-      <div className="w-2/5 border-r border-black dark:border-white flex flex-col">
+      <div className="w-2/5 min-w-0 border-r border-black dark:border-white flex flex-col">
         <div className="p-4 bg-black text-white dark:bg-white dark:text-black font-mono uppercase text-sm tracking-widest shrink-0">
           Record Completed Task
         </div>
@@ -215,7 +184,7 @@ export function TokenExchange() {
             <select
               value={taskType}
               onChange={(e) => setTaskType(e.target.value as TaskType)}
-              className="appearance-none border border-black dark:border-white bg-white dark:bg-black px-3 py-2 font-serif text-base focus:outline-none focus:bg-black focus:text-white dark:focus:bg-white dark:focus:text-black"
+              className="appearance-none w-full min-w-0 border border-black dark:border-white bg-white dark:bg-black px-3 py-2 font-serif text-base focus:outline-none focus:bg-black focus:text-white dark:focus:bg-white dark:focus:text-black"
             >
               {TASK_TYPE_ORDER.map((t) => (
                 <option key={t} value={t}>
@@ -237,7 +206,7 @@ export function TokenExchange() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="e.g. Ran 5km · Finished chapter 3"
-              className="border border-black dark:border-white bg-white dark:bg-black px-3 py-2 font-serif text-base min-h-[100px] resize-y focus:outline-none placeholder:opacity-40"
+              className="w-full min-w-0 border border-black dark:border-white bg-white dark:bg-black px-3 py-2 font-serif text-base min-h-[100px] resize-y focus:outline-none placeholder:opacity-40"
             />
           </label>
 
@@ -249,7 +218,7 @@ export function TokenExchange() {
                 {def.min}–{def.max}
               </span>
             </div>
-            <div className="flex items-stretch border border-black dark:border-white">
+            <div className="flex min-w-0 items-stretch border border-black dark:border-white">
               <button
                 type="button"
                 onClick={() => adjustTokens(-1)}
@@ -268,7 +237,7 @@ export function TokenExchange() {
                   if (Number.isFinite(n)) setTokenAmount(clamp(n, def.min, def.max));
                   else setTokenAmount(def.min);
                 }}
-                className="grow text-center font-mono text-lg font-bold tabular-nums bg-white dark:bg-black focus:outline-none"
+                className="grow min-w-0 w-0 text-center font-mono text-lg font-bold tabular-nums bg-white dark:bg-black focus:outline-none"
               />
               <button
                 type="button"
@@ -302,7 +271,7 @@ export function TokenExchange() {
       </div>
 
       {/* Right: task history */}
-      <div className="w-3/5 flex flex-col">
+      <div className="w-3/5 min-w-0 flex flex-col">
         <div className="p-4 border-b border-black dark:border-white font-mono uppercase text-sm tracking-widest flex justify-between items-center shrink-0">
           <span>Task History</span>
           <span className="opacity-50 text-xs">
