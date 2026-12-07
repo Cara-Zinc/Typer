@@ -15,6 +15,7 @@ export type {
   FurnitureState,
   FurnitureRenderProps,
   DayPhase,
+  GridSize,
 } from "./types";
 export {
   makeStudyLayout,
@@ -22,3 +23,17 @@ export {
   makeLibraryLayout,
   makeGarretLayout,
 } from "./layouts";
+export {
+  GRID_CELL_SIZE,
+  GRID_COLS,
+  GRID_ROWS,
+  FLOOR_ROW,
+  gridToPixels,
+  pixelsToGrid,
+  getItemGridRect,
+  canPlaceAt,
+  getOverlappingItemIds,
+  findFirstFreeSlot,
+  normalizeRoomLayout,
+  type GridRect,
+} from "./grid";

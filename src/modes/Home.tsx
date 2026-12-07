@@ -32,6 +32,8 @@ import { useRoomLayout } from "../state/RoomLayoutContext";
 import { ROOM_DIMENSIONS } from "./home/furniture/layouts";
 import type { FurnitureState } from "./home/furniture/types";
 import { PetSprite } from "../components/PetSprite";
+import { getPetKind } from "./home/pets";
+import { formatDuration, formatLocalTime } from "../utils/date";
 
 type View = "study" | "furnish" | "briefing";
 
@@ -44,6 +46,7 @@ export function Home({ onNavigate }: Props) {
   const { pet, loaded } = usePet();
   const { dark } = useTheme();
   const [view, setView] = useState<View>("study");
+  const [rematchOpen, setRematchOpen] = useState(false);
 
   if (!loaded) {
     return (
@@ -55,18 +58,45 @@ export function Home({ onNavigate }: Props) {
   if (!pet) {
     return <Onboarding dark={dark} />;
   }
+  if (rematchOpen) {
+    return (
+      <Onboarding
+        dark={dark}
+        onCancel={() => setRematchOpen(false)}
+        onComplete={() => setRematchOpen(false)}
+      />
+    );
+  }
 
   return (
     <div className="grow flex flex-col bg-white dark:bg-black text-black dark:text-white overflow-hidden">
-      <ViewSwitch view={view} setView={setView} petName={pet.name} />
+      <ViewSwitch
+        view={view}
+        setView={setView}
+        petName={pet.name}
+        petMbti={pet.mbti}
+        onOpenQuiz={() => setRematchOpen(true)}
+      />
       {view === "study" && <StudyView pet={pet} dark={dark} onNavigate={onNavigate} />}
       {view === "furnish" && <FurnishView pet={pet} dark={dark} />}
-      {view === "briefing" && <BriefingView pet={pet} />}
+      {view === "briefing" && <BriefingView pet={pet} onOpenQuiz={() => setRematchOpen(true)} />}
     </div>
   );
 }
 
-function ViewSwitch({ view, setView, petName }: { view: View; setView: (v: View) => void; petName: string }) {
+function ViewSwitch({
+  view,
+  setView,
+  petName,
+  petMbti,
+  onOpenQuiz,
+}: {
+  view: View;
+  setView: (v: View) => void;
+  petName: string;
+  petMbti?: string;
+  onOpenQuiz: () => void;
+}) {
   const items: Array<{ id: View; label: string; icon: ReactNode }> = [
     { id: "study",    label: "Study",     icon: <HomeIcon size={12} /> },
     { id: "furnish",  label: "Furnish",   icon: <Hammer size={12} /> },
@@ -80,7 +110,7 @@ function ViewSwitch({ view, setView, petName }: { view: View; setView: (v: View)
           type="button"
           onClick={() => setView(it.id)}
           className={[
-            "px-5 py-2 flex items-center gap-2 font-mono uppercase tracking-widest text-[11px] transition-colors",
+            "px-5 py-2 flex items-center gap-2 font-mono uppercase tracking-widest text-[11px] transition-colors whitespace-nowrap",
             i > 0 ? "border-l border-black dark:border-white" : "",
             view === it.id
               ? "bg-black text-white dark:bg-white dark:text-black"
@@ -91,9 +121,15 @@ function ViewSwitch({ view, setView, petName }: { view: View; setView: (v: View)
         </button>
       ))}
       <div className="grow" />
-      <div className="px-5 py-2 font-mono uppercase tracking-widest text-[10px] opacity-55 flex items-center border-l border-black dark:border-white">
-        ◇ {petName}
-      </div>
+      <button
+        type="button"
+        onClick={onOpenQuiz}
+        title="Retake MBTI companion quiz or browse all companions"
+        className="px-4 py-2 font-mono uppercase tracking-widest text-[10px] opacity-75 hover:opacity-100 hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors flex items-center gap-2 border-l border-black dark:border-white whitespace-nowrap"
+      >
+        <span>◇ {petName}{petMbti ? ` · ${petMbti}` : ""}</span>
+        <span className="opacity-55">· MBTI</span>
+      </button>
     </div>
   );
 }
@@ -153,13 +189,29 @@ function StudyView({ pet, dark, onNavigate }: { pet: NonNullable<ReturnType<type
           </div>
         </div>
       </div>
-      {/* Resume strip — gentle prompts back into the other modes */}
+      {/* Resume strip — truthful prompts back into the other modes */}
       <div className="flex border-t border-black dark:border-white">
         {(
           [
-            { to: "read"   as const, label: "Reading Table", note: "page 87 of The Magic Mountain" },
-            { to: "write"  as const, label: "Typer",         note: "Chapter 12 — The Sanatorium" },
-            { to: "habits" as const, label: "Habits · Pet",  note: `${tokens} tokens · feed ${pet.name}` },
+            {
+              to: "read" as const,
+              label: "Reading Table",
+              note: stats.lastSession.lastRead
+                ? `${stats.lastSession.lastRead.title}${stats.lastSession.lastRead.location ? ` · ${stats.lastSession.lastRead.location}` : ""}`
+                : "Open a document to begin reading",
+            },
+            {
+              to: "write" as const,
+              label: "Typer",
+              note: stats.lastSession.lastWrite
+                ? `${stats.lastSession.lastWrite.title} · ${stats.lastSession.lastWrite.words.toLocaleString()} words`
+                : "Start drafting a chapter",
+            },
+            {
+              to: "habits" as const,
+              label: "Habits · Pet",
+              note: `${tokens} tokens · feed ${pet.name}`,
+            },
           ]
         ).map((c, i, a) => (
           <button
@@ -186,7 +238,13 @@ function StudyView({ pet, dark, onNavigate }: { pet: NonNullable<ReturnType<type
 function FurnishView({ pet, dark }: { pet: NonNullable<ReturnType<typeof usePet>["pet"]>; dark: boolean }) {
   const stats = useTodayStats();
   const phase = useDayPhase();
+  const { layout } = useRoomLayout();
   const state = useMemo(() => buildState(stats, phase), [stats, phase]);
+  const petCorner = useMemo(() => {
+    const bed = layout.items.find((it) => it.kindId === "petbed");
+    if (bed) return { x: bed.x + 38, y: bed.y - 50 };
+    return { x: 920, y: ROOM_DIMENSIONS.floorY - 80 };
+  }, [layout.items]);
   return (
     <RoomEditor
       state={state}
@@ -196,8 +254,8 @@ function FurnishView({ pet, dark }: { pet: NonNullable<ReturnType<typeof usePet>
         kindId: pet.kindId,
         mood: pet.mood,
         hunger: pet.hunger,
-        x: 920,
-        y: ROOM_DIMENSIONS.floorY - 80,
+        x: petCorner.x,
+        y: petCorner.y,
         size: 66,
       }}
     />
@@ -206,33 +264,52 @@ function FurnishView({ pet, dark }: { pet: NonNullable<ReturnType<typeof usePet>
 
 // ─── Briefing view (terminal) ────────────────────────────────────────────
 
-function BriefingView({ pet }: { pet: NonNullable<ReturnType<typeof usePet>["pet"]> }) {
+function BriefingView({
+  pet,
+  onOpenQuiz,
+}: {
+  pet: NonNullable<ReturnType<typeof usePet>["pet"]>;
+  onOpenQuiz: () => void;
+}) {
   const stats = useTodayStats();
+  const phase = useDayPhase();
   const tip = useRotatingTip();
-  const dateStr = new Date().toISOString().slice(0, 10);
-  const timeStr = new Date().toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit", hour12: false });
+  const kind = getPetKind(pet.kindId);
+  const dateStr = stats.todayKey;
+  const timeStr = formatLocalTime(phase.now);
+  const readTimeStr = formatDuration(stats.readSeconds);
   return (
     <div className="grow p-8 px-12 flex flex-col gap-3.5 font-mono text-[13px] leading-snug overflow-hidden">
-      <div className="opacity-60 text-[11px] uppercase tracking-widest">
-        triptych ~ briefing · {dateStr} · {timeStr}
+      <div className="flex flex-wrap items-baseline justify-between gap-2 opacity-60 text-[11px] uppercase tracking-widest">
+        <span>triptych ~ briefing · {dateStr} · {timeStr}</span>
+        <span>{stats.timeZone} ({stats.utcOffset}) · 00:00–24:00 local</span>
       </div>
       <div className="border-b border-dashed border-black dark:border-white opacity-50" />
       <div className="grid grid-cols-2 gap-12 grow min-h-0">
         <div className="flex flex-col gap-3.5">
-          <pre className="m-0 leading-relaxed">
-{`◇ today
-  words written ........... ${String(stats.words).padStart(6)}
-  pages read .............. ${String(stats.pages).padStart(6)}
-  read time ............... ${String(`${Math.floor(stats.minutes/60)}h ${stats.minutes%60}m`).padStart(6)}
-  streak .................. ${String(`${stats.streak}d`).padStart(6)}
-  tokens today ............ ${String(stats.tokensToday).padStart(6)}`}
+          <pre className="m-0 leading-relaxed tabular-nums">
+{`◇ today (${dateStr} local)
+  words written ........... ${String(stats.words).padStart(7)}
+  pages read .............. ${String(stats.pages).padStart(7)}
+  read time ............... ${readTimeStr.padStart(7)}
+  streak .................. ${String(`${stats.streak}d`).padStart(7)}
+  tokens today ............ ${String(stats.tokensToday).padStart(7)}`}
           </pre>
           <pre className="m-0 leading-relaxed italic">
 {`◇ companion
-  ${pet.name} (${pet.kindId})
+  ${pet.name} (${kind?.species ?? pet.kindId}${pet.mbti ? ` · ${pet.mbti}` : ""})
   hunger ............. ${String(Math.round(pet.hunger) + "%").padStart(6)}
   mood ............... ${String(pet.mood).padStart(8)}`}
           </pre>
+          <div>
+            <button
+              type="button"
+              onClick={onOpenQuiz}
+              className="border border-black dark:border-white px-3 py-1.5 font-mono uppercase tracking-widest text-[10px] hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors"
+            >
+              Retake MBTI Quiz / Switch Companion →
+            </button>
+          </div>
         </div>
         <div className="flex flex-col items-center justify-center gap-5">
           <div className="opacity-50 text-[10px] uppercase tracking-widest self-start">◇ companion · {pet.name}</div>

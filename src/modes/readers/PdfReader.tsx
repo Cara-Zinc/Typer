@@ -35,6 +35,7 @@ type Props = {
     quote?: string,
   ) => Promise<ReaderAnnotation | null>;
   onRemoveAnnotation?: (annotationId: string) => Promise<void>;
+  onPageVisited?: (pageKey: string, title: string, location: string) => void;
 };
 
 export function PdfReader({
@@ -54,6 +55,7 @@ export function PdfReader({
   annotations = [],
   onAddAnnotation,
   onRemoveAnnotation,
+  onPageVisited,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textLayerRef = useRef<HTMLDivElement>(null);
@@ -179,6 +181,11 @@ export function PdfReader({
 
   const total = doc?.numPages ?? 0;
   const progress = total > 0 ? page / total : 0;
+
+  useEffect(() => {
+    if (!doc || total <= 0 || !onPageVisited) return;
+    onPageVisited(`pdf:${fileName}#p${page}`, title, `Page ${page} / ${total}`);
+  }, [doc, fileName, page, total, title, onPageVisited]);
 
   const annotationsOnPage = annotations.filter(
     (annotation) => annotation.locator.type === "pdf" && annotation.locator.page === page,

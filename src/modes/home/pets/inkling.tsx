@@ -11,7 +11,7 @@ registerPet({
   name: "Rilke",
   species: "Inkling",
   credo: "Believes a single image can hold a season.",
-  mbtiTypes: ["INFP", "INFJ", "ISFP"],
+  mbtiTypes: ["INFP"],
   aspect: 1.1,
   render: (state) => {
     const { mood, blink, gaze, hunger, dark, accent, tone = "mono" } = state;
