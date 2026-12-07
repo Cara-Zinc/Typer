@@ -129,13 +129,14 @@ function scoreAnswers(answers: ReadonlyArray<Letter | null>): ScoreBreakdown {
 
 type Props = {
   dark: boolean;
+  isActive?: boolean;
   /** Shown when re-matching from Home so the user can return to their Study. */
   onCancel?: () => void;
   /** Called right after adopting a companion. */
   onComplete?: () => void;
 };
 
-export function Onboarding({ dark, onCancel, onComplete }: Props) {
+export function Onboarding({ dark, isActive = true, onCancel, onComplete }: Props) {
   const { adopt } = usePet();
   const kinds = useMemo(() => allPetKinds(), []);
   const [idx, setIdx] = useState<number>(0);
@@ -189,7 +190,7 @@ export function Onboarding({ dark, onCancel, onComplete }: Props) {
 
   // Keyboard shortcuts while taking the quiz (A/Left, B/Right, Backspace)
   useEffect(() => {
-    if (done || browseRoster) return;
+    if (!isActive || done || browseRoster) return;
     const q = QUESTIONS[idx];
     if (!q) return;
     function onKeyDown(e: KeyboardEvent) {
@@ -210,7 +211,7 @@ export function Onboarding({ dark, onCancel, onComplete }: Props) {
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [done, browseRoster, idx, choose, goBack]);
+  }, [isActive, done, browseRoster, idx, choose, goBack]);
 
   async function handleAdopt(pet: PetKind) {
     if (adopting) return;

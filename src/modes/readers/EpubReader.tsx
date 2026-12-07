@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Bookmark, Highlighter, Underline } from "lucide-react";
 import ePub, { type Rendition, type NavItem, type Location } from "epubjs";
-import { ReaderShell, type ReaderTheme, type SplitMode } from "./ReaderShell";
+import { ReaderShell, type ReaderPalette, type ReaderTheme, type SplitMode } from "./ReaderShell";
 import { AnnotationList } from "./AnnotationList";
 import type {
   ReaderAnnotation,
@@ -20,6 +20,8 @@ type Props = {
   onFontDec: () => void;
   theme: ReaderTheme;
   onThemeToggle: () => void;
+  palette: ReaderPalette;
+  onPaletteToggle: () => void;
   readingSeconds: number;
   readerStatus?: string;
   annotationsEnabled?: boolean;
@@ -49,9 +51,14 @@ function findInToc(toc: NavItem[], href: string): NavItem | null {
 const SERIF_STACK =
   "'Iowan Old Style', 'Palatino Linotype', Georgia, Garamond, serif !important";
 
-function themeRules(theme: ReaderTheme) {
-  const fg = theme === "dark" ? "#ffffff" : "#000000";
-  const bg = theme === "dark" ? "#000000" : "#ffffff";
+// The iframe is a separate document, so the reader-surface CSS vars don't reach
+// it — mirror the palette matrix from styles.css as explicit hex here.
+function themeRules(theme: ReaderTheme, palette: ReaderPalette) {
+  const dark = theme === "dark";
+  const sepia = palette === "sepia";
+  const fg = sepia ? (dark ? "#e8ddc7" : "#45423b") : dark ? "#ffffff" : "#000000";
+  const bg = sepia ? (dark ? "#2a2620" : "#f4ecd8") : dark ? "#000000" : "#ffffff";
+  const imgFilter = sepia ? "sepia(0.35) contrast(1.02)" : "grayscale(1) contrast(1.05)";
   return {
     body: {
       background: `${bg} !important`,
@@ -69,9 +76,13 @@ function themeRules(theme: ReaderTheme) {
       "font-family": SERIF_STACK,
     },
     a: { color: `${fg} !important`, "text-decoration": "underline !important" },
-    img: { "max-width": "100% !important", filter: "grayscale(1) contrast(1.05)" },
+    img: { "max-width": "100% !important", filter: imgFilter },
     "::selection": { background: `${fg} !important`, color: `${bg} !important` },
   } as const;
+}
+
+function epubThemeName(theme: ReaderTheme, palette: ReaderPalette): string {
+  return `triptych-${palette}-${theme === "dark" ? "dark" : "light"}`;
 }
 
 export function EpubReader({
@@ -85,6 +96,8 @@ export function EpubReader({
   onFontDec,
   theme,
   onThemeToggle,
+  palette,
+  onPaletteToggle,
   readingSeconds,
   readerStatus,
   annotationsEnabled = false,
@@ -163,9 +176,11 @@ export function EpubReader({
     });
     renditionRef.current = r;
 
-    r.themes.register("triptych-light", themeRules("light"));
-    r.themes.register("triptych-dark", themeRules("dark"));
-    r.themes.select(theme === "dark" ? "triptych-dark" : "triptych-light");
+    r.themes.register("triptych-mono-light", themeRules("light", "mono"));
+    r.themes.register("triptych-mono-dark", themeRules("dark", "mono"));
+    r.themes.register("triptych-sepia-light", themeRules("light", "sepia"));
+    r.themes.register("triptych-sepia-dark", themeRules("dark", "sepia"));
+    r.themes.select(epubThemeName(theme, palette));
     r.themes.fontSize(`${Math.round(fontScale * 110)}%`);
     r.display();
 
@@ -224,8 +239,8 @@ export function EpubReader({
   useEffect(() => {
     const r = renditionRef.current;
     if (!r) return;
-    r.themes.select(theme === "dark" ? "triptych-dark" : "triptych-light");
-  }, [theme]);
+    r.themes.select(epubThemeName(theme, palette));
+  }, [theme, palette]);
 
   useEffect(() => {
     if (!renditionRef.current || !annotationsEnabled) return;
@@ -253,6 +268,8 @@ export function EpubReader({
       onFontDec={onFontDec}
       theme={theme}
       onThemeToggle={onThemeToggle}
+      palette={palette}
+      onPaletteToggle={onPaletteToggle}
       readingSeconds={readingSeconds}
       status={readerStatus}
       toolbarExtra={

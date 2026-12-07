@@ -7,7 +7,7 @@ import { Highlighter, ListChecks, MessageSquareOff, Strikethrough, Underline } f
 import { visit, SKIP } from "unist-util-visit";
 import type { Root, Text } from "mdast";
 import "katex/dist/katex.min.css";
-import { ReaderShell, type ReaderTheme, type SplitMode } from "./ReaderShell";
+import { ReaderShell, type ReaderPalette, type ReaderTheme, type SplitMode } from "./ReaderShell";
 import { MarkdownLiveEditor, type MarkdownLiveEditorHandle } from "./MarkdownLiveEditor";
 import type { TextFormat } from "./formats";
 
@@ -180,6 +180,8 @@ type Props = {
   onFontDec: () => void;
   theme: ReaderTheme;
   onThemeToggle: () => void;
+  palette: ReaderPalette;
+  onPaletteToggle: () => void;
   readingSeconds: number;
   readerStatus?: string;
   canEditMarkdown?: boolean;
@@ -216,6 +218,8 @@ export function TextReader({
   onFontDec,
   theme,
   onThemeToggle,
+  palette,
+  onPaletteToggle,
   readingSeconds,
   readerStatus,
   canEditMarkdown = false,
@@ -289,7 +293,6 @@ export function TextReader({
     el.scrollBy({ top: el.clientHeight * 0.9 * dir, behavior: "smooth" });
   };
 
-  const themeClass = theme === "dark" ? "reader-dark" : "";
   const markdownColumnClass = split === 1 ? "md-reader-column" : "md-reader-column-split";
 
   const markdownToolbar = isWritableMarkdown ? (
@@ -392,13 +395,15 @@ export function TextReader({
       onFontDec={onFontDec}
       theme={theme}
       onThemeToggle={onThemeToggle}
+      palette={palette}
+      onPaletteToggle={onPaletteToggle}
       readingSeconds={readingSeconds}
       status={readerStatus}
       toolbarExtra={markdownToolbar}
     >
       <div
         ref={scrollRef}
-        className={`absolute inset-0 px-8 py-8 overflow-y-auto ${themeClass}`}
+        className="absolute inset-0 px-8 py-8 overflow-y-auto"
         style={{ fontSize: `${fontScale}rem` }}
       >
         {error ? (

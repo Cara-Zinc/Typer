@@ -13,6 +13,7 @@ import {
   FONT_SCALE_MAX,
   FONT_SCALE_MIN,
   FONT_SCALE_STEP,
+  type ReaderPalette,
   type ReaderTheme,
   type SplitMode,
 } from "./readers/ReaderShell";
@@ -31,6 +32,7 @@ import { countWords } from "../utils/date";
 const SPLIT_PREF_KEY = "triptych.reader.split";
 const FONT_PREF_KEY = "triptych.reader.fontScale";
 const THEME_PREF_KEY = "triptych.reader.theme";
+const PALETTE_PREF_KEY = "triptych.reader.palette";
 
 type MarkdownViewMode = "read" | "write";
 type MarkdownSaveStatus = "saved" | "unsaved" | "saving" | "failed";
@@ -48,6 +50,10 @@ function loadFontScale(): number {
 function loadTheme(): ReaderTheme {
   if (typeof localStorage === "undefined") return "light";
   return localStorage.getItem(THEME_PREF_KEY) === "dark" ? "dark" : "light";
+}
+function loadPalette(): ReaderPalette {
+  if (typeof localStorage === "undefined") return "mono";
+  return localStorage.getItem(PALETTE_PREF_KEY) === "sepia" ? "sepia" : "mono";
 }
 
 type LoadedFile =
@@ -147,6 +153,7 @@ export function ReadingTable({ isActive = true, pendingOpenRequest, onPendingCon
   const [split, setSplit] = useState<SplitMode>(loadSplit);
   const [fontScale, setFontScale] = useState<number>(loadFontScale);
   const [theme, setTheme] = useState<ReaderTheme>(loadTheme);
+  const [palette, setPalette] = useState<ReaderPalette>(loadPalette);
   const [annotations, setAnnotations] = useState<ReaderAnnotation[]>([]);
   const [markdownDraft, setMarkdownDraft] = useState("");
   const [markdownOriginal, setMarkdownOriginal] = useState("");
@@ -263,6 +270,17 @@ export function ReadingTable({ isActive = true, pendingOpenRequest, onPendingCon
       const next: ReaderTheme = t === "light" ? "dark" : "light";
       try {
         localStorage.setItem(THEME_PREF_KEY, next);
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, []);
+  const togglePalette = useCallback(() => {
+    setPalette((p) => {
+      const next: ReaderPalette = p === "mono" ? "sepia" : "mono";
+      try {
+        localStorage.setItem(PALETTE_PREF_KEY, next);
       } catch {
         /* ignore */
       }
@@ -468,6 +486,8 @@ export function ReadingTable({ isActive = true, pendingOpenRequest, onPendingCon
     onFontDec: decFont,
     theme,
     onThemeToggle: toggleTheme,
+    palette,
+    onPaletteToggle: togglePalette,
     readingSeconds,
     onPageVisited: handlePageVisited,
   };

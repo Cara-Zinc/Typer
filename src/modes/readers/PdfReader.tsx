@@ -3,7 +3,7 @@ import { Bookmark, Highlighter, Underline } from "lucide-react";
 import * as pdfjs from "pdfjs-dist";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
-import { ReaderShell, type ReaderTheme, type SplitMode } from "./ReaderShell";
+import { ReaderShell, type ReaderPalette, type ReaderTheme, type SplitMode } from "./ReaderShell";
 import { AnnotationList } from "./AnnotationList";
 import type {
   PdfAnnotationRect,
@@ -25,6 +25,8 @@ type Props = {
   onFontDec: () => void;
   theme: ReaderTheme;
   onThemeToggle: () => void;
+  palette: ReaderPalette;
+  onPaletteToggle: () => void;
   readingSeconds: number;
   readerStatus?: string;
   annotationsEnabled?: boolean;
@@ -49,6 +51,8 @@ export function PdfReader({
   onFontDec,
   theme,
   onThemeToggle,
+  palette,
+  onPaletteToggle,
   readingSeconds,
   readerStatus,
   annotationsEnabled = false,
@@ -249,6 +253,8 @@ export function PdfReader({
       onFontDec={onFontDec}
       theme={theme}
       onThemeToggle={onThemeToggle}
+      palette={palette}
+      onPaletteToggle={onPaletteToggle}
       readingSeconds={readingSeconds}
       status={readerStatus}
       toolbarExtra={

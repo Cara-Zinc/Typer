@@ -22,6 +22,7 @@ import {
 } from "react";
 import { exists, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { habitsFile } from "./habitsPaths";
+import { HABITS_LOG_UPDATED_EVENT } from "./habitsLog";
 import {
   getSystemTimeZone,
   getUtcOffsetLabel,
@@ -287,12 +288,14 @@ export function ActivityProvider({ children }: { children: ReactNode }) {
 
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("focus", onFocus);
+    window.addEventListener(HABITS_LOG_UPDATED_EVENT, refreshTaskLog);
     window.addEventListener("pagehide", onPageHide);
     return () => {
       if (midnightTimeout !== null) window.clearTimeout(midnightTimeout);
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("focus", onFocus);
+      window.removeEventListener(HABITS_LOG_UPDATED_EVENT, refreshTaskLog);
       window.removeEventListener("pagehide", onPageHide);
       if (persistTimerRef.current !== null) {
         window.clearTimeout(persistTimerRef.current);

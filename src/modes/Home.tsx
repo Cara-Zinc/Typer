@@ -16,7 +16,7 @@
 // room IS the dashboard.
 
 import { useMemo, useState, type ReactNode } from "react";
-import { Home as HomeIcon, Hammer, Terminal } from "lucide-react";
+import { Home as HomeIcon, Hammer, Terminal, Utensils } from "lucide-react";
 import { usePet } from "../state/PetContext";
 import { useHabits } from "../state/HabitsContext";
 import { useTheme } from "../state/ThemeContext";
@@ -32,10 +32,12 @@ import { useRoomLayout } from "../state/RoomLayoutContext";
 import { ROOM_DIMENSIONS } from "./home/furniture/layouts";
 import type { FurnitureState } from "./home/furniture/types";
 import { PetSprite } from "../components/PetSprite";
+import { PetFood } from "./habits/PetFood";
 import { getPetKind } from "./home/pets";
 import { formatDuration, formatLocalTime } from "../utils/date";
 
 type View = "study" | "furnish" | "briefing";
+type RoomView = "visit" | "furnish" | "feed";
 
 type Props = {
   /** Triggered by the Resume strip at the bottom. */
@@ -80,6 +82,68 @@ export function Home({ onNavigate }: Props) {
       {view === "study" && <StudyView pet={pet} dark={dark} onNavigate={onNavigate} />}
       {view === "furnish" && <FurnishView pet={pet} dark={dark} />}
       {view === "briefing" && <BriefingView pet={pet} onOpenQuiz={() => setRematchOpen(true)} />}
+    </div>
+  );
+}
+
+export function HabitRoom({ isActive = true }: { isActive?: boolean }) {
+  const { pet, loaded } = usePet();
+  const { dark } = useTheme();
+  const [view, setView] = useState<RoomView>("visit");
+  const [rematchOpen, setRematchOpen] = useState(false);
+
+  if (!loaded) {
+    return (
+      <div className="grow flex items-center justify-center font-mono uppercase tracking-widest text-xs opacity-55">
+        Loading…
+      </div>
+    );
+  }
+  if (!pet || rematchOpen) {
+    return (
+      <Onboarding
+        dark={dark}
+        isActive={isActive}
+        onCancel={pet ? () => setRematchOpen(false) : undefined}
+        onComplete={() => setRematchOpen(false)}
+      />
+    );
+  }
+
+  const items: Array<{ id: RoomView; label: string; icon: ReactNode }> = [
+    { id: "visit", label: "Visit", icon: <HomeIcon size={13} /> },
+    { id: "furnish", label: "Furnish", icon: <Hammer size={13} /> },
+    { id: "feed", label: "Feed", icon: <Utensils size={13} /> },
+  ];
+
+  return (
+    <div className="grow flex flex-col min-h-0">
+      <div className="habit-context-switch" role="tablist" aria-label="Room controls">
+        {items.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            role="tab"
+            aria-selected={view === item.id}
+            onClick={() => setView(item.id)}
+            className={view === item.id ? "is-active" : ""}
+          >
+            {item.icon}<span>{item.label}</span>
+          </button>
+        ))}
+        <button type="button" className="habit-context-note" onClick={() => setRematchOpen(true)} title="Retake MBTI quiz or switch companion" aria-label="Switch companion">
+          {pet.name}{pet.mbti ? ` · ${pet.mbti}` : ""} · MBTI
+        </button>
+      </div>
+      <div className={`grow flex flex-col min-h-0 ${view === "visit" ? "" : "hidden"}`}>
+        <StudyView pet={pet} dark={dark} />
+      </div>
+      <div className={`grow flex flex-col min-h-0 ${view === "furnish" ? "" : "hidden"}`}>
+        <FurnishView pet={pet} dark={dark} />
+      </div>
+      <div className={`grow flex flex-col min-h-0 ${view === "feed" ? "" : "hidden"}`}>
+        <PetFood />
+      </div>
     </div>
   );
 }
@@ -189,8 +253,8 @@ function StudyView({ pet, dark, onNavigate }: { pet: NonNullable<ReturnType<type
           </div>
         </div>
       </div>
-      {/* Resume strip — truthful prompts back into the other modes */}
-      <div className="flex border-t border-black dark:border-white">
+      {/* The legacy Home can still offer resume links; Habits Room omits them. */}
+      {onNavigate && <div className="flex border-t border-black dark:border-white">
         {(
           [
             {
@@ -228,7 +292,7 @@ function StudyView({ pet, dark, onNavigate }: { pet: NonNullable<ReturnType<type
             <span className="font-serif italic">{c.note}</span>
           </button>
         ))}
-      </div>
+      </div>}
     </>
   );
 }
