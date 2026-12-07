@@ -190,6 +190,7 @@ type Props = {
   markdownMode?: "read" | "write";
   onMarkdownModeChange?: (mode: "read" | "write") => void;
   markdownSaveStatus?: "saved" | "unsaved" | "saving" | "failed";
+  onPageVisited?: (pageKey: string, title: string, location: string) => void;
 };
 
 const FORMAT_LABEL: Record<TextFormat, string> = {
@@ -227,6 +228,7 @@ export function TextReader({
   markdownMode = "read",
   onMarkdownModeChange,
   markdownSaveStatus = "saved",
+  onPageVisited,
 }: Props) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<MarkdownLiveEditorHandle>(null);
@@ -269,11 +271,21 @@ export function TextReader({
     const onScroll = () => {
       const max = el.scrollHeight - el.clientHeight;
       setProgress(max > 0 ? el.scrollTop / max : 0);
+      if (!isWriteMode && onPageVisited) {
+        const pageH = Math.max(1, el.clientHeight * 0.85);
+        const screenPage = Math.floor(el.scrollTop / pageH) + 1;
+        const totalScreens = Math.max(1, Math.ceil(el.scrollHeight / pageH));
+        onPageVisited(
+          `${format}:${fileName}#s${screenPage}`,
+          fileName,
+          `${FORMAT_LABEL[format]} · p.${screenPage}/${totalScreens}`,
+        );
+      }
     };
     onScroll();
     el.addEventListener("scroll", onScroll, { passive: true });
     return () => el.removeEventListener("scroll", onScroll);
-  }, [formattedText, text, markdownText, isWriteMode, draft]);
+  }, [formattedText, text, markdownText, isWriteMode, draft, fileName, format, onPageVisited]);
 
   const pageBy = (dir: 1 | -1) => {
     const el = scrollRef.current;

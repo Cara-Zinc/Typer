@@ -1,15 +1,23 @@
-// RoomEditor.tsx — Furnish mode: drag-to-move + furniture catalog drawer.
+// RoomEditor.tsx — Furnish mode: grid-snapped drag-to-move + furniture catalog drawer.
 //
-// The drawer is the extension point: every registered FurnitureKind shows
-// up here, grouped by category. Clicking adds it to the layout at a sane
-// default position (left edge, anchor-aware).
+// The study canvas uses a standardized grid where every furniture item occupies
+// an integer footprint (cols × rows) and items cannot overlap. Grid lines stay
+// hidden at rest and appear automatically while dragging a piece.
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Trash2, RotateCcw } from "lucide-react";
 import { Room } from "./Room";
 import { useRoomLayout } from "../../state/RoomLayoutContext";
-import { allFurniture, furnitureByCategory, getFurniture } from "./furniture";
-import { ROOM_DIMENSIONS, makeStudyLayout } from "./furniture/layouts";
+import {
+  GRID_COLS,
+  GRID_ROWS,
+  allFurniture,
+  findFirstFreeSlot,
+  furnitureByCategory,
+  getFurniture,
+  gridToPixels,
+  makeStudyLayout,
+} from "./furniture";
 import type { FurnitureCategory, FurnitureState } from "./furniture/types";
 import type { PetMood } from "./pets";
 
@@ -34,15 +42,35 @@ const CATEGORY_ORDER: FurnitureCategory[] = [
 export function RoomEditor({ state, dark, accent, pet }: Props) {
   const { layout, setLayout, moveItem, addItem, removeItem } = useRoomLayout();
   const [selected, setSelected] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 2600);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
 
   function onAdd(kindId: string) {
     const kind = getFurniture(kindId);
     if (!kind) return;
+    const slot = findFirstFreeSlot(layout.items, kind);
+    if (!slot) {
+      setNotice(
+        `No free space for ${kind.name} (${kind.gridSize.cols}×${kind.gridSize.rows})`,
+      );
+      return;
+    }
     const id = `f-${kindId}-${Date.now().toString(36).slice(-4)}`;
-    const x = 60;
-    const y = kind.anchor === "wall" ? 100 : ROOM_DIMENSIONS.floorY - kind.size.h;
-    void addItem({ id, kindId, x, y });
+    const pos = gridToPixels(slot.col, slot.row);
+    void addItem({ id, kindId, x: pos.x, y: pos.y });
     setSelected(id);
+    setNotice(null);
+  }
+
+  function onRemoveSelected() {
+    if (!selected) return;
+    void removeItem(selected);
+    setSelected(null);
   }
 
   const grouped = useMemo(
@@ -53,32 +81,50 @@ export function RoomEditor({ state, dark, accent, pet }: Props) {
     [],
   );
 
+  const selectedKind = useMemo(() => {
+    if (!selected) return null;
+    const found = layout.items.find((it) => it.id === selected);
+    return found ? getFurniture(found.kindId) ?? null : null;
+  }, [layout.items, selected]);
+
   return (
     <div className="grow flex flex-col h-full overflow-hidden">
       {/* Toolbar */}
       <div className="flex items-stretch border-b border-black dark:border-white font-mono uppercase tracking-widest text-[10px]">
-        <div className="px-5 py-2.5 border-r border-black dark:border-white bg-black text-white dark:bg-white dark:text-black">◇ Furnish</div>
-        <div className="px-5 py-2.5 border-r border-black dark:border-white opacity-70">Drag to move · click to select</div>
+        <div className="px-5 py-2.5 border-r border-black dark:border-white bg-black text-white dark:bg-white dark:text-black whitespace-nowrap shrink-0">
+          ◇ Furnish
+        </div>
+        <div className="px-4 py-2.5 border-r border-black dark:border-white opacity-70 whitespace-nowrap truncate">
+          {notice
+            ? notice
+            : selectedKind
+              ? `${selectedKind.name} · ${selectedKind.gridSize.cols}×${selectedKind.gridSize.rows} cells · drag to place`
+              : `Drag to move (${GRID_COLS}×${GRID_ROWS} grid shows while dragging · no overlap)`}
+        </div>
         <div className="grow" />
         <button
           type="button"
-          onClick={() => selected && void removeItem(selected)}
+          onClick={onRemoveSelected}
           disabled={!selected}
-          className="border-l border-black dark:border-white px-5 py-2.5 flex items-center gap-2 hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-current dark:disabled:hover:bg-transparent dark:disabled:hover:text-current transition-colors"
+          className="border-l border-black dark:border-white px-5 py-2.5 flex items-center gap-2 whitespace-nowrap shrink-0 hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-current dark:disabled:hover:bg-transparent dark:disabled:hover:text-current transition-colors cursor-pointer"
         >
           <Trash2 size={12} /> Remove
         </button>
         <button
           type="button"
-          onClick={() => void setLayout(makeStudyLayout())}
-          className="border-l border-black dark:border-white px-5 py-2.5 flex items-center gap-2 hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors"
+          onClick={() => {
+            void setLayout(makeStudyLayout());
+            setSelected(null);
+            setNotice(null);
+          }}
+          className="border-l border-black dark:border-white px-5 py-2.5 flex items-center gap-2 whitespace-nowrap shrink-0 hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors cursor-pointer"
         >
           <RotateCcw size={12} /> Reset
         </button>
       </div>
 
       <div className="grow grid grid-cols-[1fr_280px] min-h-0">
-        {/* Stage */}
+        {/* Stage — grid lines stay hidden until an item is actively dragged */}
         <div className="flex items-center justify-center p-4 overflow-auto">
           <Room
             layout={layout}
@@ -86,11 +132,11 @@ export function RoomEditor({ state, dark, accent, pet }: Props) {
             dark={dark}
             accent={accent}
             pet={pet}
-            showGrid
             editable
             selectedId={selected}
             onSelect={setSelected}
             onMove={(id, x, y) => void moveItem(id, x, y)}
+            onBlockedDrop={(name) => setNotice(`${name} cannot overlap another item`)}
           />
         </div>
 
@@ -102,7 +148,9 @@ export function RoomEditor({ state, dark, accent, pet }: Props) {
           </div>
           {grouped.map(([cat, items]) => (
             <section key={cat} className="border-b border-black dark:border-white">
-              <div className="px-4 py-2.5 font-mono uppercase tracking-widest text-[9px] opacity-55">{cat}</div>
+              <div className="px-4 py-2.5 font-mono uppercase tracking-widest text-[9px] opacity-55">
+                {cat}
+              </div>
               <div className="grid grid-cols-2">
                 {items.map((it, i) => (
                   <button
@@ -110,7 +158,7 @@ export function RoomEditor({ state, dark, accent, pet }: Props) {
                     type="button"
                     onClick={() => onAdd(it.id)}
                     className={[
-                      "flex items-center gap-2.5 px-3 py-2.5 text-left",
+                      "flex items-center gap-2.5 px-3 py-2.5 text-left cursor-pointer",
                       "border-t border-black dark:border-white",
                       i % 2 === 0 ? "border-r border-black dark:border-white" : "",
                       "hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors",
@@ -120,9 +168,11 @@ export function RoomEditor({ state, dark, accent, pet }: Props) {
                       {it.render({ dark, accent, state })}
                     </div>
                     <div className="flex flex-col gap-0.5 min-w-0">
-                      <span className="font-serif font-semibold text-[13px] leading-tight">{it.name}</span>
-                      <span className="font-mono uppercase tracking-widest text-[9px] opacity-70">
-                        {it.price ? `◇ ${it.price}` : "free"}
+                      <span className="font-serif font-semibold text-[13px] leading-tight">
+                        {it.name}
+                      </span>
+                      <span className="font-mono uppercase tracking-widest text-[9px] opacity-70 tabular-nums">
+                        {it.gridSize.cols}×{it.gridSize.rows} · {it.price ? `◇ ${it.price}` : "free"}
                       </span>
                     </div>
                   </button>
@@ -131,8 +181,14 @@ export function RoomEditor({ state, dark, accent, pet }: Props) {
             </section>
           ))}
           <div className="p-4 border-t border-black dark:border-white font-serif italic text-[12px] leading-relaxed">
-            <div className="font-mono not-italic uppercase tracking-widest text-[9px] opacity-55 mb-1">For designers</div>
-            New furniture appears here automatically. See <span className="font-mono text-[11px] not-italic">src/modes/home/furniture/items.tsx</span> — call <span className="font-mono text-[11px] not-italic">registerFurniture(…)</span>.
+            <div className="font-mono not-italic uppercase tracking-widest text-[9px] opacity-55 mb-1">
+              For designers
+            </div>
+            New furniture appears here automatically. See{" "}
+            <span className="font-mono text-[11px] not-italic">
+              src/modes/home/furniture/items.tsx
+            </span>{" "}
+            — call <span className="font-mono text-[11px] not-italic">registerFurniture(…)</span>.
           </div>
         </aside>
       </div>

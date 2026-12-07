@@ -100,3 +100,5 @@ $RECYCLE.BIN/
 # TODO.txt
 # scratch/
 .jules
+.playwright-cli/
+output/playwright/

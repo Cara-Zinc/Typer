@@ -1,7 +1,7 @@
 // App shell: Library → Reader → Typer → Habit is the persistent workspace rail.
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Archive, Award, BookOpen, Ellipsis, Moon, Sun, Type } from "lucide-react";
+import { Archive, Award, BookOpen, ChevronDown, ChevronUp, Ellipsis, Moon, Sun, Type } from "lucide-react";
 import { NavButton } from "./components/NavButton";
 import { LockInBar, LockInDialogs, LockInStartButton } from "./components/LockInControls";
 import { ReadingTable } from "./modes/ReadingTable";
@@ -19,6 +19,7 @@ import { ThemeProvider, useTheme } from "./state/ThemeContext";
 import { LockInProvider, useLockIn } from "./state/LockInContext";
 import { ReaderAnnotationsProvider } from "./state/ReaderAnnotationsContext";
 import { VaultProvider } from "./state/VaultContext";
+import { ActivityProvider } from "./state/ActivityContext";
 import { makeStudyLayout } from "./modes/home/furniture/layouts";
 import type { ReaderOpenRequest } from "./modes/readers/readerTypes";
 // Side-effect imports — these MUST be present to populate the registries.
@@ -27,9 +28,18 @@ import "./modes/home/furniture";
 
 type Tab = "library" | "read" | "write" | "habits" | "atlas";
 
+const TAB_LABELS: Record<Tab, string> = {
+  library: "Library",
+  read: "Reader",
+  write: "Typer",
+  habits: "Habit",
+  atlas: "Atlas",
+};
+
 const DEVELOPER_ATLAS_HASH = "#/dev/atlas";
 const LAST_TAB_KEY = "triptych.navigation.lastTab";
 const PERSISTED_TABS: Tab[] = ["library", "read", "write", "habits"];
+const HEADER_COLLAPSED_KEY = "triptych.ui.headerCollapsed";
 
 function isDeveloperAtlasHash(): boolean {
   return typeof window !== "undefined" && window.location.hash === DEVELOPER_ATLAS_HASH;
@@ -49,12 +59,22 @@ export default function App() {
   return (
     <ThemeProvider>
       <HabitsProvider>
-        <LockInProvider>
-          <AppShell />
-        </LockInProvider>
+        <ActivityProvider>
+          <LockInProvider>
+            <AppShell />
+          </LockInProvider>
+        </ActivityProvider>
       </HabitsProvider>
     </ThemeProvider>
   );
+}
+
+function loadHeaderCollapsed(): boolean {
+  try {
+    return localStorage.getItem(HEADER_COLLAPSED_KEY) === "1";
+  } catch {
+    return false;
+  }
 }
 
 function AppShell() {
@@ -63,6 +83,7 @@ function AppShell() {
   const { active: lockInActive, session: lockInSession } = useLockIn();
   const [activeTab, setActiveTab] = useState<Tab>(readLastTab);
   const [showAtlasNav, setShowAtlasNav] = useState(() => import.meta.env.DEV || isDeveloperAtlasHash());
+  const [headerCollapsed, setHeaderCollapsed] = useState<boolean>(loadHeaderCollapsed);
   const [pendingOpenRequest, setPendingOpenRequest] = useState<ReaderOpenRequest | null>(null);
   const [moreOpen, setMoreOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
@@ -99,6 +120,30 @@ function AppShell() {
       window.removeEventListener("keydown", close);
     };
   }, [moreOpen]);
+
+  const toggleHeader = useCallback(() => {
+    if (lockInActive) return;
+    setHeaderCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(HEADER_COLLAPSED_KEY, next ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }, [lockInActive]);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key === "\\") {
+        e.preventDefault();
+        toggleHeader();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [toggleHeader]);
 
   useEffect(() => {
     function onHashChange() {
@@ -146,6 +191,19 @@ function AppShell() {
     >
       {lockInActive ? (
         <LockInBar />
+      ) : headerCollapsed ? (
+        <header className="flex items-center justify-between gap-4 px-4 py-1 border-b border-black/30 dark:border-white/30 shrink-0">
+          <span className="font-mono text-xs"><span className="font-serif font-bold">Triptych</span> / {TAB_LABELS[activeTab]}</span>
+          <div className="flex items-center gap-2">
+            {(activeTab === "read" || activeTab === "write") && <LockInStartButton target={preferredLockTarget} />}
+            <button type="button" onClick={toggleHeader} className="app-icon-action" title="Expand top bar" aria-label="Expand top bar" aria-expanded={false}>
+              <ChevronDown size={16} />
+            </button>
+            <button type="button" onClick={toggle} className="app-icon-action" title="Toggle theme" aria-label="Toggle theme">
+              {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+          </div>
+        </header>
       ) : (
         <header className="app-header flex items-center p-4 border-b border-black dark:border-white shrink-0">
           <div className="app-brand font-serif text-2xl font-bold tracking-tighter uppercase">Triptych</div>
@@ -156,6 +214,9 @@ function AppShell() {
             <NavButton icon={<Award size={18} />} label="Habit" isActive={activeTab === "habits"} onClick={() => selectTab("habits")} />
           </nav>
           <div className="app-actions flex items-center">
+            <button type="button" onClick={toggleHeader} className="app-icon-action" title="Collapse top bar" aria-label="Collapse top bar" aria-expanded={true}>
+              <ChevronUp size={16} />
+            </button>
             {(activeTab === "read" || activeTab === "write") && (
               <LockInStartButton target={preferredLockTarget} />
             )}
@@ -211,13 +272,17 @@ function AppShell() {
                     <Library onOpenFile={requestOpenInReader} />
                   </div>
                   <div className={`grow flex flex-col min-h-0 ${activeTab === "read"    ? "" : "hidden"}`}>
-                    <ReadingTable pendingOpenRequest={pendingOpenRequest} onPendingConsumed={consumePendingOpenRequest} />
+                    <ReadingTable
+                      isActive={activeTab === "read"}
+                      pendingOpenRequest={pendingOpenRequest}
+                      onPendingConsumed={consumePendingOpenRequest}
+                    />
                   </div>
                   <div className={`grow flex flex-col min-h-0 ${activeTab === "write"   ? "" : "hidden"}`}>
                     <Typer />
                   </div>
                   <div className={`grow flex flex-col min-h-0 ${activeTab === "habits"  ? "" : "hidden"}`}>
-                    <Habits />
+                    <Habits isActive={activeTab === "habits" && !lockInActive} />
                   </div>
                   <div className={`grow flex flex-col min-h-0 ${activeTab === "atlas" ? "" : "hidden"}`}>
                     <DeveloperAtlas />

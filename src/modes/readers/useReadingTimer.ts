@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
  *
  * The intent is a gentle eye-strain reminder, not strict idle detection.
  */
-export function useReadingTimer(resetKey: unknown): number {
+export function useReadingTimer(resetKey: unknown, enabled = true): number {
   const [seconds, setSeconds] = useState(0);
 
   useEffect(() => {
@@ -16,12 +16,13 @@ export function useReadingTimer(resetKey: unknown): number {
   }, [resetKey]);
 
   useEffect(() => {
+    if (!enabled) return;
     const id = window.setInterval(() => {
       if (typeof document !== "undefined" && document.hidden) return;
       setSeconds((s) => s + 1);
     }, 1000);
     return () => window.clearInterval(id);
-  }, []);
+  }, [enabled]);
 
   return seconds;
 }

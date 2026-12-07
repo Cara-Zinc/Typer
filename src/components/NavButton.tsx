@@ -10,6 +10,7 @@ type Props = {
 export function NavButton({ icon, label, isActive, onClick }: Props) {
   return (
     <button
+      type="button"
       onClick={onClick}
       title={label}
       aria-label={label}

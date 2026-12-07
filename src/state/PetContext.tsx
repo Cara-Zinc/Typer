@@ -16,7 +16,7 @@ import {
 } from "react";
 import { exists, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 import { petsFile } from "./petsPaths";
-import type { PetMood } from "../modes/home/pets/types";
+import type { MBTIType, PetMood } from "../modes/home/pets/types";
 
 const PET_FILE = "pet.json";
 
@@ -32,6 +32,7 @@ export type PetRecord = {
   mood: PetMood;
   hunger: number;
   name: string;
+  mbti?: MBTIType;
   adoptedAt: string; // ISO date
   lastTick: string; // ISO — when hunger was last settled (decay baseline)
 };
@@ -79,6 +80,7 @@ async function readPet(): Promise<PetRecord | null> {
       mood: (parsed.mood ?? "neutral") as PetMood,
       hunger: typeof parsed.hunger === "number" ? parsed.hunger : 70,
       name: parsed.name ?? "",
+      mbti: parsed.mbti,
       adoptedAt: parsed.adoptedAt ?? new Date().toISOString(),
       // Legacy records predate decay: treat "now" as the baseline so an old
       // pet isn't instantly starved on first load after the update.
@@ -97,8 +99,8 @@ async function writePet(rec: PetRecord): Promise<void> {
 type PetContextValue = {
   pet: PetRecord | null;
   loaded: boolean;
-  /** First-time adoption — sets kind/name and timestamp. */
-  adopt: (kindId: string, name: string) => Promise<void>;
+  /** First-time adoption or re-match — sets kind/name/mbti and timestamp. */
+  adopt: (kindId: string, name: string, mbti?: MBTIType) => Promise<void>;
   /** Re-write specific fields, persisting. */
   update: (patch: Partial<PetRecord>) => Promise<void>;
   /** Bump hunger by +n, capped 0–100. Returns new value. */
@@ -149,11 +151,12 @@ export function PetProvider({ children }: { children: ReactNode }) {
   );
 
   const adopt = useCallback(
-    async (kindId: string, name: string) => {
+    async (kindId: string, name: string, mbti?: MBTIType) => {
       const now = new Date().toISOString();
       await lockedWrite(() => ({
         kindId,
         name,
+        ...(mbti ? { mbti } : {}),
         mood: "happy",
         hunger: 80,
         adoptedAt: now,

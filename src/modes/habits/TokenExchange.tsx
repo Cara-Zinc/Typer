@@ -4,7 +4,8 @@ import { useHabits } from "../../state/HabitsContext";
 import {
   createTaskEntryId,
   readTaskLog,
-  writeTaskLog,
+  prependTaskLog,
+  HABITS_LOG_UPDATED_EVENT,
   type TaskEntry,
   type TaskType,
 } from "../../state/habitsLog";
@@ -97,14 +98,22 @@ export function TokenExchange() {
   const def = TASK_TYPES[taskType];
 
   useEffect(() => {
-    void (async () => {
+    let cancelled = false;
+    const load = async () => {
       try {
-        setHistory(await readTaskLog());
+        const entries = await readTaskLog();
+        if (!cancelled) setHistory(entries);
       } catch {
-        setHistory([]);
+        if (!cancelled) setHistory([]);
       }
-      setLogLoaded(true);
-    })();
+      if (!cancelled) setLogLoaded(true);
+    };
+    void load();
+    window.addEventListener(HABITS_LOG_UPDATED_EVENT, load);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(HABITS_LOG_UPDATED_EVENT, load);
+    };
   }, []);
 
   // Keep tokenAmount inside the current task type's range, and snap to its
@@ -142,10 +151,8 @@ export function TokenExchange() {
         description: desc,
         timestamp: new Date().toISOString(),
       };
-      const next = [entry, ...history];
-      setHistory(next);
       try {
-        await writeTaskLog(next);
+        setHistory(await prependTaskLog(entry));
       } catch (e) {
         // Tokens already added; surface the log write error but don't roll back.
         setError(`Task logged but file write failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -156,7 +163,7 @@ export function TokenExchange() {
     } finally {
       setSubmitting(false);
     }
-  }, [add, def.min, def.max, description, history, taskType, tokenAmount]);
+  }, [add, def.min, def.max, description, taskType, tokenAmount]);
 
   const submitLabel = useMemo(
     () => `Record · Earn ${tokenAmount}`,

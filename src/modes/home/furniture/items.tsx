@@ -34,6 +34,7 @@ registerFurniture({
   category: "storage",
   anchor: "floor",
   size: { w: 120, h: 230 },
+  gridSize: { cols: 3, rows: 6 },
   price: 80,
   description: "Visible books scale with pages read this week.",
   render: ({ dark, tone = "mono", accent, state }) => {
@@ -78,6 +79,7 @@ registerFurniture({
   category: "surface",
   anchor: "floor",
   size: { w: 180, h: 110 },
+  gridSize: { cols: 5, rows: 3 },
   price: 100,
   description: "A solid oak desk with a typewriter and a stack of pages.",
   render: ({ dark, tone = "mono", accent, state }) => {
@@ -112,6 +114,7 @@ registerFurniture({
   category: "seating",
   anchor: "floor",
   size: { w: 100, h: 140 },
+  gridSize: { cols: 3, rows: 4 },
   price: 60,
   description: "A high-back armchair. The pet may claim it.",
   render: ({ dark, tone = "mono", accent }) => {
@@ -138,6 +141,7 @@ registerFurniture({
   category: "decor",
   anchor: "floor",
   size: { w: 150, h: 180 },
+  gridSize: { cols: 4, rows: 5 },
   price: 240,
   description: "Burns brighter with every day of your streak.",
   render: ({ dark, tone = "mono", accent, state }) => {
@@ -171,6 +175,7 @@ registerFurniture({
   category: "window",
   anchor: "wall",
   size: { w: 96, h: 170 },
+  gridSize: { cols: 3, rows: 4 },
   price: 0,
   description: "Sky outside changes with the hour.",
   render: ({ dark, tone = "mono", accent, state }) => {
@@ -202,6 +207,7 @@ registerFurniture({
   category: "decor",
   anchor: "wall",
   size: { w: 56, h: 56 },
+  gridSize: { cols: 2, rows: 2 },
   price: 30,
   description: "Tells the time. That's all you need from it.",
   render: ({ dark, tone = "mono", accent, state }) => {
@@ -237,6 +243,7 @@ registerFurniture({
   category: "decor",
   anchor: "wall",
   size: { w: 96, h: 80 },
+  gridSize: { cols: 3, rows: 2 },
   price: 20,
   description: "Holds today's passage. Refreshes at dawn.",
   render: ({ dark, tone = "mono", accent, state }) => {
@@ -264,6 +271,7 @@ registerFurniture({
   category: "lighting",
   anchor: "floor",
   size: { w: 56, h: 230 },
+  gridSize: { cols: 2, rows: 6 },
   price: 40,
   description: "Casts a warm circle. Reduces eye strain at dusk.",
   render: ({ dark, tone = "mono", accent, state }) => {
@@ -290,6 +298,7 @@ registerFurniture({
   category: "decor",
   anchor: "floor",
   size: { w: 76, h: 116 },
+  gridSize: { cols: 2, rows: 3 },
   price: 30,
   description: "A small fern. Larger when you've earned today.",
   render: ({ dark, tone = "mono", accent, state }) => {
@@ -323,6 +332,7 @@ registerFurniture({
   category: "rug",
   anchor: "floor",
   size: { w: 240, h: 24 },
+  gridSize: { cols: 6, rows: 1 },
   price: 25,
   description: "Defines the room. Warm underfoot.",
   render: ({ dark, tone = "mono", accent }) => {
@@ -347,6 +357,7 @@ registerFurniture({
   category: "decor",
   anchor: "floor",
   size: { w: 64, h: 50 },
+  gridSize: { cols: 2, rows: 2 },
   price: 15,
   description: "Yesterday's reading. Set down where it fell.",
   render: ({ dark, tone = "mono", accent }) => {
@@ -371,6 +382,7 @@ registerFurniture({
   category: "decor",
   anchor: "floor",
   size: { w: 110, h: 32 },
+  gridSize: { cols: 3, rows: 1 },
   price: 40,
   description: "Where your companion sleeps when you're not at the desk.",
   render: ({ dark, tone = "mono", accent }) => {
@@ -393,6 +405,7 @@ registerFurniture({
   category: "decor",
   anchor: "floor",
   size: { w: 60, h: 96 },
+  gridSize: { cols: 2, rows: 3 },
   price: 50,
   description: "Continents implied by lines, not drawn.",
   render: ({ dark, tone = "mono", accent }) => {
@@ -417,6 +430,7 @@ registerFurniture({
   category: "decor",
   anchor: "wall",
   size: { w: 64, h: 76 },
+  gridSize: { cols: 2, rows: 2 },
   price: 20,
   description: "Today, in large numerals.",
   render: ({ dark, tone = "mono", accent, state }) => {
@@ -444,6 +458,7 @@ registerFurniture({
   category: "surface",
   anchor: "floor",
   size: { w: 96, h: 96 },
+  gridSize: { cols: 3, rows: 3 },
   price: 80,
   description: "Holds a kettle and a single cup.",
   render: ({ dark, tone = "mono", accent }) => {
@@ -472,6 +487,7 @@ registerFurniture({
   category: "lighting",
   anchor: "wall",
   size: { w: 32, h: 48 },
+  gridSize: { cols: 1, rows: 2 },
   price: 15,
   description: "A small light on the wall, for the evening hours.",
   render: ({ dark, tone = "mono", accent, state }) => {

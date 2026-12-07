@@ -8,7 +8,7 @@ registerPet({
   name: "Trollope",
   species: "Tortoise",
   credo: "Three thousand words before breakfast, daily.",
-  mbtiTypes: ["ISTJ", "ISFJ", "ESTJ", "ESFJ"],
+  mbtiTypes: ["ISTJ"],
   aspect: 0.75,
   render: (state) => {
     const { mood, blink, gaze, hunger, dark, accent, tone = "mono" } = state;

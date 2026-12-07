@@ -9,6 +9,7 @@ import { SlotMachine } from "./habits/SlotMachine";
 import { HabitsHelp } from "./habits/HabitsHelp";
 import { HabitRoom } from "./Home";
 import { useTodayStats } from "./home/useTodayStats";
+import { formatDuration } from "../utils/date";
 
 type Section = "overview" | "rewards" | "room";
 type RewardView = "shop" | "slot" | "owned" | "redeemed";
@@ -31,7 +32,7 @@ function TodayBriefing() {
   const values = [
     { label: "Words", value: stats.words.toLocaleString() },
     { label: "Pages", value: stats.pages.toString() },
-    { label: "Focus", value: `${stats.minutes}m` },
+    { label: "Read time", value: formatDuration(stats.readSeconds) },
     { label: "Streak", value: `${stats.streak}d` },
     { label: "Earned", value: stats.tokensToday.toString() },
   ];
@@ -49,7 +50,7 @@ function TodayBriefing() {
   );
 }
 
-export function Habits() {
+export function Habits({ isActive = true }: { isActive?: boolean }) {
   const { tokens, loaded } = useHabits();
   const [section, setSection] = useState<Section>("overview");
   const [rewardView, setRewardView] = useState<RewardView>("shop");
@@ -114,7 +115,7 @@ export function Habits() {
         </div>
 
         <div className={`grow flex flex-col min-h-0 ${section === "room" ? "" : "hidden"}`}>
-          <HabitRoom />
+          <HabitRoom isActive={isActive && section === "room"} />
         </div>
       </div>
 

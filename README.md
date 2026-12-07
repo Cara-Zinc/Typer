@@ -31,7 +31,10 @@ Useful scripts:
 
 - `npm run dev` starts the Vite frontend.
 - `npm run build` runs TypeScript and the Vite production build.
+- `npm run lint` runs the TypeScript check without emitting files.
 - `npm run tauri dev` runs the desktop app for end-to-end smoke testing.
+
+Isolated browser regression steps are documented in [tests/browser/README.md](tests/browser/README.md).
 
 ## macOS Application
 
@@ -59,6 +62,8 @@ Triptych stores user data locally through Tauri app data directories.
 
 - Habits data: `habits/tokens.json`, `habits/task_log.json`,
   `habits/inventory.json`.
+- Real daily reading/writing activity: `habits/activity_log.json`. Lock-In rewards
+  update the task log and token balance, not the measured word or page counts.
 - Pet and room data: `pets/pet.json`, `pets/room.json`.
 - Vault reader annotations: `<vault>/.triptych/reader-annotations.json`.
 - Library extracts: `<vault>/.triptych/extracts/<source>/`.

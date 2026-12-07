@@ -267,7 +267,7 @@ export function LockInProvider({ children }: { children: ReactNode }) {
     const appWindow = getAppWindowSafe();
     if (!appWindow) return;
     await appWindow.setSimpleFullscreen(false).catch(() => undefined);
-    await appWindow.setFullscreen(false).catch(() => undefined);
+    await appWindow.setFullscreen(baseline.wasFullscreen ?? false).catch(() => undefined);
     await appWindow.setClosable(baseline.wasClosable ?? true).catch(() => undefined);
     if (baseline.wasAlwaysOnTop !== null) {
       await appWindow.setAlwaysOnTop(baseline.wasAlwaysOnTop).catch(() => undefined);

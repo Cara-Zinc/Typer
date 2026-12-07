@@ -8,7 +8,7 @@ registerPet({
   name: "Hesse",
   species: "Owl",
   credo: "Plans the chapter before you do.",
-  mbtiTypes: ["INTJ", "ENTJ", "ENTP"],
+  mbtiTypes: ["INTJ", "ENTJ"],
   aspect: 1.15,
   render: (state) => {
     const { mood, blink, gaze, hunger, dark, accent, tone = "mono" } = state;

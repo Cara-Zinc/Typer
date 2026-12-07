@@ -13,6 +13,8 @@ import {
   Feather,
   Keyboard,
   MessageSquarePlus,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Save,
   StickyNote,
@@ -21,6 +23,8 @@ import {
   X,
 } from "lucide-react";
 import { useVault } from "../state/VaultContext";
+import { useActivity } from "../state/ActivityContext";
+import { countWords } from "../utils/date";
 import {
   createChapter,
   loadChapter,
@@ -208,6 +212,7 @@ function formatRelative(iso: string): string {
 
 export function Typer() {
   const { vaultPath, loaded: vaultLoaded } = useVault();
+  const { recordWordsWritten, updateLastWrite } = useActivity();
   const [instrument, setInstrument] = useState<WritingInstrument>(() => {
     const stored = localStorage.getItem(INSTRUMENT_STORAGE_KEY);
     return isWritingInstrument(stored) ? stored : "typewriter";
@@ -216,6 +221,13 @@ export function Typer() {
     kind: "idle" | "stroke" | "dip";
     tick: number;
   }>({ kind: "idle", tick: 0 });
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem("triptych.typer.sidebarCollapsed") === "1";
+    } catch {
+      return false;
+    }
+  });
 
   // --- Chapter / persistence state ---
   const [chapters, setChapters] = useState<ChapterMeta[]>([]);
@@ -294,12 +306,37 @@ export function Typer() {
   const textRef = useRef(text);
   const dirtyRef = useRef(dirty);
   const activeIdRef = useRef(activeId);
+  const lastTrackedWordsRef = useRef(0);
+  const activeTitleRef = useRef<string>("Scratchpad");
   useEffect(() => { textRef.current = text; }, [text]);
   useEffect(() => { dirtyRef.current = dirty; }, [dirty]);
   useEffect(() => { activeIdRef.current = activeId; }, [activeId]);
   useEffect(() => {
+    activeTitleRef.current = activeChapter?.title ?? "Scratchpad";
+  }, [activeChapter]);
+
+  const flushWordDelta = useCallback(() => {
+    const currentWords = countWords(textRef.current);
+    const delta = currentWords - lastTrackedWordsRef.current;
+    if (delta > 0) {
+      recordWordsWritten(delta, {
+        title: activeTitleRef.current,
+        totalWords: currentWords,
+      });
+    }
+    lastTrackedWordsRef.current = currentWords;
+  }, [recordWordsWritten]);
+  useEffect(() => {
     localStorage.setItem(INSTRUMENT_STORAGE_KEY, instrument);
   }, [instrument]);
+  useEffect(() => {
+    try {
+      localStorage.setItem("triptych.typer.sidebarCollapsed", sidebarCollapsed ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+    setLayoutTick((t) => t + 1);
+  }, [sidebarCollapsed]);
 
   // ----- Vault load: read the chapter index whenever the vault changes -----
   useEffect(() => {
@@ -307,6 +344,7 @@ export function Typer() {
     if (!vaultPath) {
       setChapters([]);
       setActiveId(null);
+      lastTrackedWordsRef.current = 0;
       setText("");
       placeCaptureCaret(0);
       setDirty(false);
@@ -323,6 +361,9 @@ export function Typer() {
             new Date(a.updatedAt).getTime() >= new Date(b.updatedAt).getTime() ? a : b,
           );
           const body = await loadChapter(vaultPath, newest.filename);
+          const loadedWords = countWords(body);
+          lastTrackedWordsRef.current = loadedWords;
+          updateLastWrite(newest.title, loadedWords);
           suppressDirtyRef.current = true;
           setText(body);
           placeCaptureCaret(body.length);
@@ -334,11 +375,12 @@ export function Typer() {
     })();
     // We intentionally re-run only when vaultPath changes — picking a new
     // vault should reload chapters from scratch.
-  }, [vaultLoaded, vaultPath, placeCaptureCaret]);
+  }, [vaultLoaded, vaultPath, placeCaptureCaret, updateLastWrite]);
 
   // Save the current buffer if dirty. Used by manual Save and by the
   // auto-save-then-switch flow. No-op if there's no vault or active chapter.
   const flushSave = useCallback(async (): Promise<boolean> => {
+    flushWordDelta();
     if (!vaultPath) return true;
     const id = activeIdRef.current;
     if (!id) return true;
@@ -356,7 +398,7 @@ export function Typer() {
     } finally {
       setSaving(false);
     }
-  }, [vaultPath]);
+  }, [vaultPath, flushWordDelta]);
 
   const handleManualSave = useCallback(() => {
     void flushSave();
@@ -374,6 +416,9 @@ export function Typer() {
       if (!meta) return;
       try {
         const body = await loadChapter(vaultPath, meta.filename);
+        const loadedWords = countWords(body);
+        lastTrackedWordsRef.current = loadedWords;
+        updateLastWrite(meta.title, loadedWords);
         suppressDirtyRef.current = true;
         setText(body);
         placeCaptureCaret(body.length);
@@ -383,7 +428,7 @@ export function Typer() {
         setSaveError(e instanceof Error ? e.message : String(e));
       }
     },
-    [vaultPath, chapters, flushSave, placeCaptureCaret],
+    [vaultPath, chapters, flushSave, placeCaptureCaret, updateLastWrite],
   );
 
   const beginNewChapter = useCallback(() => {
@@ -409,6 +454,8 @@ export function Typer() {
     try {
       const meta = await createChapter(vaultPath, title);
       setChapters((prev) => [...prev, meta]);
+      lastTrackedWordsRef.current = 0;
+      updateLastWrite(meta.title, 0);
       suppressDirtyRef.current = true;
       setText("");
       placeCaptureCaret(0);
@@ -420,7 +467,7 @@ export function Typer() {
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : String(e));
     }
-  }, [vaultPath, newChapterTitle, flushSave, placeCaptureCaret]);
+  }, [vaultPath, newChapterTitle, flushSave, placeCaptureCaret, updateLastWrite]);
 
   // ----- Line parsing (text -> per-line records) -----
   // Each line tracks its starting char offset (for animation indexing) and
@@ -883,7 +930,22 @@ export function Typer() {
     }
   };
 
-  const wordCount = useMemo(() => text.match(/\S+/g)?.length || 0, [text]);
+  const wordCount = useMemo(() => countWords(text), [text]);
+
+  // Debounced live tracking of real words written in Typer (both vault chapters
+  // and ephemeral scratchpad). Flushes immediately on unmount as well.
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      flushWordDelta();
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [wordCount, flushWordDelta]);
+
+  useEffect(() => {
+    return () => {
+      flushWordDelta();
+    };
+  }, [flushWordDelta]);
 
   const sortedChapters = useMemo(
     () =>
@@ -1229,10 +1291,23 @@ export function Typer() {
   );
 
   // -------- Sidebar (chapter list) --------
-  const renderSidebar = () => (
+  const renderSidebar = () => {
+    if (sidebarCollapsed) return null;
+    return (
     <aside className="w-60 shrink-0 border-r border-black dark:border-white flex flex-col bg-white dark:bg-black">
-      <div className="p-3 bg-black text-white dark:bg-white dark:text-black font-mono uppercase text-xs tracking-widest flex items-center gap-2 shrink-0">
-        <BookText size={14} /> Chapters
+      <div className="px-3 py-2.5 bg-black text-white dark:bg-white dark:text-black font-mono uppercase text-xs tracking-widest flex items-center justify-between gap-2 shrink-0">
+        <span className="flex items-center gap-2">
+          <BookText size={14} /> Chapters
+        </span>
+        <button
+          type="button"
+          onClick={() => setSidebarCollapsed(true)}
+          className="p-0.5 opacity-80 hover:opacity-100 transition-opacity cursor-pointer"
+          title="Collapse chapters sidebar"
+          aria-label="Collapse chapters sidebar"
+        >
+          <PanelLeftClose size={14} />
+        </button>
       </div>
 
       {!vaultPath ? (
@@ -1329,7 +1404,8 @@ export function Typer() {
         </>
       )}
     </aside>
-  );
+    );
+  };
 
   // -------- Header (above paper) showing active chapter + save state --------
   const renderHeader = () => {
@@ -1337,7 +1413,18 @@ export function Typer() {
       ?? (vaultPath ? "No chapter open" : "Draft _");
     return (
       <div className="flex justify-between items-end mb-4 border-b-4 border-black dark:border-white pb-2 shrink-0 gap-3">
-        <div className="flex items-baseline gap-3 min-w-0">
+        <div className="flex items-center gap-3 min-w-0">
+          {sidebarCollapsed && (
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed(false)}
+              className="p-1 border border-black dark:border-white hover:bg-black hover:text-white dark:hover:bg-white dark:hover:text-black transition-colors cursor-pointer shrink-0"
+              title="Expand chapters sidebar"
+              aria-label="Expand chapters sidebar"
+            >
+              <PanelLeftOpen size={14} />
+            </button>
+          )}
           <span className="font-mono uppercase font-bold tracking-widest text-xl truncate">
             {title}
           </span>

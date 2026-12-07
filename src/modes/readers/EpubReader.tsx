@@ -32,6 +32,7 @@ type Props = {
     quote?: string,
   ) => Promise<ReaderAnnotation | null>;
   onRemoveAnnotation?: (annotationId: string) => Promise<void>;
+  onPageVisited?: (pageKey: string, title: string, location: string) => void;
 };
 
 function findInToc(toc: NavItem[], href: string): NavItem | null {
@@ -103,6 +104,7 @@ export function EpubReader({
   annotations = [],
   onAddAnnotation,
   onRemoveAnnotation,
+  onPageVisited,
 }: Props) {
   const viewerRef = useRef<HTMLDivElement>(null);
   const renditionRef = useRef<Rendition | null>(null);
@@ -111,6 +113,10 @@ export function EpubReader({
   const [progress, setProgress] = useState(0);
   const [currentCfi, setCurrentCfi] = useState<string | null>(null);
   const [pendingSelection, setPendingSelection] = useState<{ cfiRange: string; quote: string } | null>(null);
+  const onPageVisitedRef = useRef(onPageVisited);
+  const titleRef = useRef(title);
+  useEffect(() => { onPageVisitedRef.current = onPageVisited; }, [onPageVisited]);
+  useEffect(() => { titleRef.current = title; }, [title]);
 
   const applyAnnotation = (annotation: ReaderAnnotation) => {
     const r = renditionRef.current;
@@ -193,14 +199,19 @@ export function EpubReader({
       setCurrentCfi(location.start.cfi);
       const href = location.start.href;
       const found = findInToc(book.navigation.toc, href);
-      if (found) setChapter(found.label.trim());
+      const chapterLabel = found ? found.label.trim() : "";
+      if (chapterLabel) setChapter(chapterLabel);
+      let pct = 0;
       try {
         if (book.locations.length() > 0) {
-          setProgress(book.locations.percentageFromCfi(location.start.cfi));
+          pct = book.locations.percentageFromCfi(location.start.cfi);
+          setProgress(pct);
         }
       } catch {
         /* ignore */
       }
+      const locLabel = chapterLabel || (pct > 0 ? `${Math.round(pct * 100)}%` : "Reading");
+      onPageVisitedRef.current?.(`epub:${fileName}#${location.start.cfi}`, titleRef.current, locLabel);
     });
 
     r.on("selected", (cfiRange: string, contents: { window?: Window }) => {
